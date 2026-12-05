@@ -25,6 +25,8 @@ const SettingsSchema = new mongoose.Schema({
   workdayStart: { type: String, match: HHMM, default: '08:30' },
   eveningReminder: { type: Boolean, default: true },
   eveningReminderTime: { type: String, match: HHMM, default: '17:30' },
+  ideaProfile: { type: String, default: '' }, // skills, hours/week, budget, interests – context for 💡 ideas
+  ideaKeyArea: { type: String, default: 'Kiếm thêm thu nhập' },
 }, { timestamps: true });
 
 export const SETTINGS_FIELDS = Object.keys(SettingsSchema.paths).filter((k) => !['_id', '__v', 'createdAt', 'updatedAt'].includes(k));

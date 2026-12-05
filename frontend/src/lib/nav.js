@@ -8,6 +8,7 @@ export const NAV = [
   { key: 'goals', path: '/goals', icon: '🎯', shortcut: 'g' },
   { key: 'pomodoro', path: '/pomodoro', icon: '🍅', shortcut: 'p' },
   { key: 'planning', path: '/planning', icon: '📝', shortcut: 'l' },
+  { key: 'ideas', path: '/ideas', icon: '💡', shortcut: 'i' },
   { key: 'ai', path: '/ai', icon: '🤖', shortcut: 'a' },
   { key: 'reports', path: '/reports', icon: '📊', shortcut: 'r' },
   { key: 'settings', path: '/settings', icon: '⚙️', shortcut: 's' },

@@ -2,7 +2,7 @@ export default {
   app: { tagline: 'Ăn con ếch trước' },
   nav: {
     today: 'Hôm nay', tasks: 'Công việc', week: 'Lịch tuần', matrix: 'Ma trận', pareto: 'Pareto', goals: 'Mục tiêu',
-    pomodoro: 'Pomodoro', planning: 'Lập kế hoạch', ai: 'AI Hub', reports: 'Báo cáo', settings: 'Cài đặt',
+    ideas: 'Ý tưởng', pomodoro: 'Pomodoro', planning: 'Lập kế hoạch', ai: 'AI Hub', reports: 'Báo cáo', settings: 'Cài đặt',
   },
   pageDesc: {
     today: 'Con ếch của ngày, danh sách ABCDE và kế hoạch hôm nay.',
@@ -16,6 +16,7 @@ export default {
     ai: 'Giao việc cho các AI đang cài trên Mac.',
     reports: 'Nhìn lại tuần: thời gian, con ếch, Pomodoro.',
     settings: 'Tuỳ chỉnh FrogFirst.',
+    ideas: 'Nhờ Claude tìm dự án mới để kiếm thêm thu nhập.',
   },
   common: {
     newTask: '+ Việc mới', language: 'Ngôn ngữ', theme: 'Giao diện', light: 'Sáng', dark: 'Tối',
@@ -163,6 +164,20 @@ export default {
   keys: {
     title: 'Phím tắt', newTask: 'Việc mới', frog: 'Frog Mode cho con ếch hôm nay', help: 'Bảng trợ giúp này', esc: 'Đóng hộp thoại',
     note: 'Phím tắt không hoạt động khi đang gõ chữ hoặc khi đang mở hộp thoại.',
+  },
+  ideas: {
+    profileTitle: 'Hồ sơ của bạn (Claude dựa vào đây)', profilePh: 'Ví dụ: kỹ năng chính, kinh nghiệm, số giờ rảnh mỗi tuần, vốn có thể bỏ ra, sở thích, điều không muốn làm (bán hàng trực tiếp, quảng cáo…)…',
+    saveProfile: 'Lưu hồ sơ', focusPh: 'Hướng muốn tìm lần này (tuỳ chọn): sản phẩm số, dịch vụ cho doanh nghiệp nhỏ, thu nhập thụ động…',
+    count: 'Số ý tưởng', ask: '💡 Nhờ Claude tìm ý tưởng', generating: 'Claude đang nghĩ ý tưởng cho bạn… {s}', cancel: 'Huỷ',
+    failed: 'Không tìm được ý tưởng', showRaw: 'Xem output của Claude', retry: 'Thử lại',
+    tabs: { new: 'Mới', saved: 'Đã lưu', converted: 'Đã thành mục tiêu', dismissed: 'Đã bỏ' },
+    empty: 'Chưa có ý tưởng nào ở đây.', pitch: 'Ý tưởng', fit: 'Vì sao hợp với bạn', revenue: 'Cách kiếm tiền', steps: 'Bước đầu tiên', risks: 'Rủi ro',
+    potential: { low: 'Tiềm năng thấp', medium: 'Tiềm năng vừa', high: 'Tiềm năng cao' }, effort: { s: 'Công sức nhỏ', m: 'Công sức vừa', l: 'Công sức lớn' },
+    hours: '{h} giờ/tuần', firstRevenue: 'Doanh thu đầu tiên: {t}', cost: 'Vốn: {c}',
+    save: '⭐ Lưu', unsave: '☆ Bỏ lưu', dismiss: '✕ Bỏ', restore: '↺ Khôi phục', convert: '🎯 Biến thành mục tiêu', openGoal: 'Mở mục tiêu',
+    convertConfirm: 'Tạo mục tiêu "{title}" (kỳ hạn Quý) cùng {n} việc từ các bước đầu tiên?', converted: 'Đã tạo mục tiêu và {n} việc.',
+    note: 'Ý tưởng đã bỏ / đã lưu sẽ không được Claude đề xuất lại.', delete: 'Xoá',
+    todayTitle: '🎉 Hết việc rồi!', todayText: 'Không còn việc nào đang mở. Tận dụng thời gian rảnh: nhờ Claude tìm một dự án mới để kiếm thêm thu nhập.', todayBtn: '💡 Tìm ý tưởng kiếm tiền',
   },
   quotes: [
     'Hãy ăn con ếch đó!',

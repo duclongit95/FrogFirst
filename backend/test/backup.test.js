@@ -30,3 +30,10 @@ test('remaps legacy ids, keeps ObjectIds, drops invalid fields, skips docs missi
   assert.equal(String(logDocs[0].task), String(child._id), 'timelog ref remapped');
   assert.ok(report.fieldsDropped >= 1);
 });
+
+test('optional ideas are restored with goal refs remapped; absent ideas are left alone', () => {
+  const withIdeas = prepareRestore({ app: 'FrogFirst', version: 1, goals: [{ id: 'g', title: 'G' }], ideas: [{ id: 'i1', title: 'Idea', goal: 'g', status: 'converted' }] });
+  assert.equal(withIdeas.ideaDocs.length, 1);
+  assert.equal(String(withIdeas.ideaDocs[0].goal), String(withIdeas.goalDocs[0]._id));
+  assert.equal(prepareRestore({ app: 'FrogFirst', version: 1 }).ideaDocs, null, 'Windows backups without ideas do not wipe ideas');
+});

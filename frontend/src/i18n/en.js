@@ -2,7 +2,7 @@ export default {
   app: { tagline: 'Eat the frog first' },
   nav: {
     today: 'Today', tasks: 'Tasks', week: 'Week', matrix: 'Matrix', pareto: 'Pareto', goals: 'Goals',
-    pomodoro: 'Pomodoro', planning: 'Planning', ai: 'AI Hub', reports: 'Reports', settings: 'Settings',
+    ideas: 'Ideas', pomodoro: 'Pomodoro', planning: 'Planning', ai: 'AI Hub', reports: 'Reports', settings: 'Settings',
   },
   pageDesc: {
     today: "Today's frog, the ABCDE list and today's plan.",
@@ -16,6 +16,7 @@ export default {
     ai: 'Delegate tasks to the AI tools installed on your Mac.',
     reports: 'Review the week: time, frogs, pomodoros.',
     settings: 'Customise FrogFirst.',
+    ideas: 'Ask Claude for new projects to earn extra income.',
   },
   common: {
     newTask: '+ New task', language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark',
@@ -163,6 +164,20 @@ export default {
   keys: {
     title: 'Keyboard shortcuts', newTask: 'New task', frog: "Frog Mode for today's frog", help: 'This help', esc: 'Close dialogs',
     note: 'Shortcuts are disabled while typing or while a dialog is open.',
+  },
+  ideas: {
+    profileTitle: 'Your profile (Claude uses this)', profilePh: 'E.g. main skills, experience, free hours per week, budget, interests, things you do not want to do (direct sales, ads…)…',
+    saveProfile: 'Save profile', focusPh: 'Direction for this round (optional): digital products, services for small businesses, passive income…',
+    count: 'Ideas', ask: '💡 Ask Claude for ideas', generating: 'Claude is thinking of ideas for you… {s}', cancel: 'Cancel',
+    failed: 'Could not find ideas', showRaw: "Show Claude's output", retry: 'Retry',
+    tabs: { new: 'New', saved: 'Saved', converted: 'Became goals', dismissed: 'Dismissed' },
+    empty: 'No ideas here yet.', pitch: 'Idea', fit: 'Why it fits you', revenue: 'How it makes money', steps: 'First steps', risks: 'Risks',
+    potential: { low: 'Low potential', medium: 'Medium potential', high: 'High potential' }, effort: { s: 'Small effort', m: 'Medium effort', l: 'Large effort' },
+    hours: '{h} h/week', firstRevenue: 'First revenue: {t}', cost: 'Cost: {c}',
+    save: '⭐ Save', unsave: '☆ Unsave', dismiss: '✕ Dismiss', restore: '↺ Restore', convert: '🎯 Make it a goal', openGoal: 'Open goal',
+    convertConfirm: 'Create goal "{title}" (quarter) with {n} tasks from the first steps?', converted: 'Created the goal and {n} tasks.',
+    note: 'Dismissed / saved ideas will not be suggested again.', delete: 'Delete',
+    todayTitle: '🎉 Nothing left to do!', todayText: 'There are no open tasks. Use the free time: ask Claude for a new project to earn extra income.', todayBtn: '💡 Find money-making ideas',
   },
   quotes: [
     'Eat that frog!',

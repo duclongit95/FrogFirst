@@ -15,6 +15,7 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import PomodoroPage from './pages/PomodoroPage.jsx';
 import AiHubPage from './pages/AiHubPage.jsx';
 import WeekPage from './pages/WeekPage.jsx';
+import IdeasPage from './pages/IdeasPage.jsx';
 import DelegateDialog from './components/DelegateDialog.jsx';
 import RunViewer from './components/RunViewer.jsx';
 import AssistModal from './components/AssistModal.jsx';
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/week" element={<WeekPage />} />
           <Route path="/pomodoro" element={<PomodoroPage />} />
+          <Route path="/ideas" element={<IdeasPage />} />
           <Route path="/ai" element={<AiHubPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

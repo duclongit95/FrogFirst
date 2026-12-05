@@ -1,6 +1,7 @@
 import PageHeader from '../components/PageHeader.jsx';
 import Quote from '../components/Quote.jsx';
 import AiPlanCard from '../components/AiPlanCard.jsx';
+import { useNavigate } from 'react-router-dom';
 import TaskRow from '../components/TaskRow.jsx';
 import QuickAdd from '../components/QuickAdd.jsx';
 import { AbcdeBadge } from '../components/Badges.jsx';
@@ -49,6 +50,17 @@ function FrogHero({ data }) {
   );
 }
 
+function NothingLeft() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  return (
+    <section className="card nothing-left">
+      <div><h2>{t('ideas.todayTitle')}</h2><p className="muted" style={{ margin: '4px 0 0' }}>{t('ideas.todayText')}</p></div>
+      <button type="button" className="btn btn-orange" onClick={() => navigate('/ideas')}>{t('ideas.todayBtn')}</button>
+    </section>
+  );
+}
+
 export default function TodayPage() {
   const { t, lang } = useI18n();
   const { byId } = useGoals();
@@ -60,6 +72,7 @@ export default function TodayPage() {
     <>
       <PageHeader pageKey="today"><span className="muted" style={{ textTransform: 'capitalize' }}>{fmtDateLong(data.date, lang)}</span></PageHeader>
 
+      {data.tasks.length === 0 && <NothingLeft />}
       <AiPlanCard date={data.date} />
 
       <FrogHero data={data} />
