@@ -12,7 +12,7 @@ import { idOf } from '../lib/format.js';
 
 export default function MatrixPage() {
   const { t } = useI18n();
-  const { refresh, toast } = useUI();
+  const { refresh, toast, openDelegate } = useUI();
   const { byId } = useGoals();
   const { data } = useLoad(() => api.get('/tasks?status=open'));
   const [over, setOver] = useState(null);
@@ -53,7 +53,7 @@ export default function MatrixPage() {
                         {tk.quadrant && (
                           <button type="button" className="icon-btn" title={t('quadrant.resetAuto')} onClick={() => act(() => patchTask(tk._id, { quadrant: null }))}>↺</button>
                         )}
-                        {q === 'Q3' && <button type="button" className="icon-btn" disabled title={`${t('matrix.delegateAI')} · ${t('common.phaseSoon', { phase: 4 })}`}>🤖</button>}
+                        {q === 'Q3' && <button type="button" className="icon-btn" title={t('matrix.delegateAI')} onClick={() => openDelegate(tk)}>🤖</button>}
                         {q === 'Q4' && <button type="button" className="icon-btn" title={t('matrix.archive')} onClick={() => act(() => patchTask(tk._id, { status: 'archived' }))}>🗄</button>}
                       </>
                     )} />

@@ -8,6 +8,7 @@ import { usePomodoro } from '../lib/pomodoro.jsx';
 import { ABCDE, QUADRANTS } from '../lib/tasks.js';
 import { fromDateInput, toDateInput, ymd, idOf } from '../lib/format.js';
 import { AbcdeBadge } from './Badges.jsx';
+import AiHistory from './AiHistory.jsx';
 
 const EMPTY = {
   title: '', description: '', goal: '', keyArea: '', abcde: null, abcdeRank: '', consequence: '', impact: 5, effort: 5,
@@ -44,7 +45,7 @@ function toPayload(f) {
 }
 
 export default function TaskDrawer() {
-  const { drawer, closeDrawer, refresh, toast, confirm, openFrogMode, openTask, version } = useUI();
+  const { drawer, closeDrawer, refresh, toast, confirm, openFrogMode, openTask, openDelegate, version } = useUI();
   const { t } = useI18n();
   const { settings } = useSettings();
   const timer = useTimer();
@@ -137,7 +138,7 @@ export default function TaskDrawer() {
             <button type="button" className="btn btn-sm" onClick={() => (timing ? timer.stop() : timer.start(task._id))}>
               {timing ? `⏹ ${t('task.stopTimer')}` : `⏱ ${t('task.startTimer')}`}
             </button>
-            <button type="button" className="btn btn-sm btn-ai" disabled title={t('common.phaseSoon', { phase: 4 })}>🤖 {t('task.delegate')}</button>
+            <button type="button" className="btn btn-sm btn-ai" onClick={() => openDelegate(task)}>🤖 {t('task.delegate')}</button>
             <button type="button" className="btn btn-sm btn-ai" disabled title={t('common.phaseSoon', { phase: 5 })}>{t('task.aiAssist')}</button>
           </div>
         )}
@@ -237,7 +238,7 @@ export default function TaskDrawer() {
           {task && (
             <section className="drawer-section">
               <h3>{t('task.aiHistory')}</h3>
-              <p className="faint">{t('common.phaseSoon', { phase: 4 })}</p>
+              <AiHistory taskId={task._id} />
             </section>
           )}
         </div>

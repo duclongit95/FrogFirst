@@ -14,6 +14,9 @@ import PlanningPage from './pages/PlanningPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import PomodoroPage from './pages/PomodoroPage.jsx';
+import AiHubPage from './pages/AiHubPage.jsx';
+import DelegateDialog from './components/DelegateDialog.jsx';
+import RunViewer from './components/RunViewer.jsx';
 import { useUI } from './lib/ui.jsx';
 
 export default function App() {
@@ -33,13 +36,15 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/week" element={<Placeholder pageKey="week" phase={6} />} />
           <Route path="/pomodoro" element={<PomodoroPage />} />
-          <Route path="/ai" element={<Placeholder pageKey="ai" phase={4} />} />
+          <Route path="/ai" element={<AiHubPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <TimerBar />
       <TaskDrawer />
       <FrogMode />
+      <DelegateDialog />
+      <RunViewer />
       <ConfirmDialog />
       <Toasts />
     </div>

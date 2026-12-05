@@ -11,6 +11,8 @@ const AgentRunSchema = new mongoose.Schema({
   bridgeRunId: { type: String, default: null },
   status: { type: String, enum: ['queued', 'running', 'handoff', 'completed', 'failed', 'cancelled'], default: 'queued' },
   output: { type: String, default: '' },
+  outputOffset: { type: Number, default: 0 },
+  hint: { type: String, default: '' },
   error: { type: String, default: '' },
   startedAt: { type: Date, default: null },
   endedAt: { type: Date, default: null },
