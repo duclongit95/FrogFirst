@@ -84,7 +84,6 @@ export default {
   timer: { running: 'Timer running', stop: 'Stop', noTask: '(no task)' },
   settings: {
     general: 'General', urgentDays: 'Days counted as "urgent"', focusMinutes: 'Deep focus session (min)', keyAreas: 'Key result areas (KRA)',
-    keyAreasHint: 'One KRA per line', defaultWorkdir: 'Default AI working folder', ollamaModel: 'Ollama model', capacity: 'Daily capacity (min)',
     workdayStart: 'Workday start', data: 'Data', export: '⬇ Export JSON backup', import: '⬆ Restore from backup…',
     importConfirm: 'Restoring REPLACES all goals, tasks, time logs and AI runs. Export a backup first. Continue?',
     importDone: 'Restored: {goals} goals, {tasks} tasks, {timelogs} logs, {runs} AI runs. Skipped {skipped}.',

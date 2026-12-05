@@ -72,7 +72,7 @@ test('normalizePlan maps keys, drops unknowns, validates times, adds the frog, t
       { task: 'T1', start: '9:00', end: '8:00' },
       { task: 'T4', start: 'soon' },
     ],
-    delegate: [{ task: 'T4', agent: 'CODEX', reason: 'routine' }, { task: 'T4', agent: 'x' }, { task: 'T42' }],
+    delegate: [{ task: 'T4', agent: 'AGY', reason: 'routine' }, { task: 'T4', agent: 'x' }, { task: 'T42' }],
     defer: [{ task: 'T1', reason: 'later' }], eliminate: [],
     goals: [{ goal: 'G1', status: 'at_risk', comment: 'slow' }, { goal: 'G9' }, { goal: 'G1', status: 'weird' }],
     newTasks: [{ title: 'Call vendor', goal: 'G1', abcde: 'z', estimateMin: 9999 }, { title: '' }],
@@ -85,7 +85,7 @@ test('normalizePlan maps keys, drops unknowns, validates times, adds the frog, t
   assert.equal(plan.schedule[2].abcde, 'A');
   assert.deepEqual(plan.schedule.map((s) => s.order), [0, 1, 2]);
   assert.equal(plan.totalMinutes, 90 + 50 + 60);
-  assert.deepEqual(plan.delegate, [{ task: 'c', reason: 'routine', agent: 'codex' }]);
+  assert.deepEqual(plan.delegate, [{ task: 'c', reason: 'routine', agent: 'agy' }]);
   assert.equal(plan.goals.length, 1);
   assert.equal(plan.goals[0].goal, 'g1');
   assert.deepEqual(plan.newTasks, [{ title: 'Call vendor', goal: 'g1', abcde: 'B', estimateMin: 480, reason: '' }]);

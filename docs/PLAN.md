@@ -13,7 +13,11 @@
 
 ## Environment decisions (Mac of Long Tran, Dec 2026)
 - Project lives in `~/Desktop/Projects/FrogFirst`; `BRIDGE_ALLOWED_ROOTS=~/Desktop/Projects`.
-- Only `claude` CLI is installed today; codex / agy / gemini / Ollama / LM Studio / ChatGPT / Antigravity are detected but absent.
+- AI agents limited to **Claude Code, Antigravity CLI (agy) and Antigravity IDE** (user decision, Dec 2026);
+  Codex, Gemini, ChatGPT Desktop, M365 Copilot, Ollama and LM Studio were removed from the bridge.
+- agy 1.5.25 (`~/.local/bin/agy`) flags verified with `agy --help`: read-only runs use no `--mode` (`--mode plan` only
+  outlines a plan without answering); write runs use `--dangerously-skip-permissions --sandbox`. Both verified on the Mac.
+- AI Hub re-scans agents each time it is opened (a CLI installed after the bridge started showed up only after a rescan).
 - Microsoft 365 Copilot integration dropped (only a shim app is installed).
 
 ## Formulas (backend/src/logic/priority.js)

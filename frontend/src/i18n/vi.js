@@ -84,7 +84,6 @@ export default {
   timer: { running: 'Đang bấm giờ', stop: 'Dừng', noTask: '(không gắn việc)' },
   settings: {
     general: 'Chung', urgentDays: 'Số ngày coi là "gấp"', focusMinutes: 'Phiên tập trung sâu (phút)', keyAreas: 'Lĩnh vực kết quả then chốt (KRA)',
-    keyAreasHint: 'Mỗi dòng một KRA', defaultWorkdir: 'Thư mục làm việc mặc định cho AI', ollamaModel: 'Model Ollama', capacity: 'Sức chứa mỗi ngày (phút)',
     workdayStart: 'Giờ bắt đầu ngày làm việc', data: 'Dữ liệu', export: '⬇ Xuất backup JSON', import: '⬆ Khôi phục từ backup…',
     importConfirm: 'Khôi phục sẽ THAY THẾ toàn bộ mục tiêu, công việc, nhật ký và lượt chạy AI hiện có. Nên xuất backup trước. Tiếp tục?',
     importDone: 'Đã khôi phục: {goals} mục tiêu, {tasks} việc, {timelogs} nhật ký, {runs} lượt AI. Bỏ qua {skipped}.',

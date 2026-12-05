@@ -101,15 +101,6 @@ function runQuick(file, args, timeout = 8000) {
   return `${r.stdout || ''}${r.stderr || ''}`;
 }
 
-async function fetchJson(url, ms = 1500) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms);
-  try {
-    const res = await fetch(url, { signal: ctl.signal });
-    return res.ok ? await res.json() : null;
-  } catch { return null; } finally { clearTimeout(timer); }
-}
-
 function findApp(names) {
   for (const dir of ['/Applications', path.join(HOME, 'Applications')]) {
     for (const n of names) {
@@ -122,13 +113,10 @@ function findApp(names) {
 
 // ---------------------------------------------------------------- agent detection
 const CLI_DEFS = [
-  { id: 'codex', name: 'Codex CLI', vendor: 'OpenAI', bin: 'codex', install: 'npm i -g @openai/codex   # then: codex login (ChatGPT plan)' },
   { id: 'claude', name: 'Claude Code', vendor: 'Anthropic', bin: 'claude', install: 'npm i -g @anthropic-ai/claude-code   # then: claude → /login' },
-  { id: 'agy', name: 'Antigravity CLI', vendor: 'Google', bin: 'agy', install: 'Install Google Antigravity, then enable the `agy` command-line tool' },
-  { id: 'gemini', name: 'Gemini CLI', vendor: 'Google', bin: 'gemini', install: 'npm i -g @google/gemini-cli   # needs GEMINI_API_KEY (personal Google accounts no longer work)' },
+  { id: 'agy', name: 'Antigravity CLI', vendor: 'Google', bin: 'agy', install: 'Install Google Antigravity, then enable the `agy` command-line tool (agy install)' },
 ];
 const APP_DEFS = [
-  { id: 'chatgpt-desktop', name: 'ChatGPT Desktop', vendor: 'OpenAI', apps: ['ChatGPT'], install: 'https://openai.com/chatgpt/desktop/' },
   { id: 'antigravity', name: 'Antigravity IDE', vendor: 'Google', apps: ['Antigravity'], install: 'https://antigravity.google/' },
 ];
 
@@ -147,43 +135,21 @@ async function scanAgents() {
     const a = { id: def.id, name: def.name, vendor: def.vendor, kind: 'cli', mode: 'auto', installed: !!p, available: !!p, path: p, version: null, note: '', install: def.install };
     if (p) {
       a.version = runQuick(p, ['--version']).split('\n').find((l) => l.trim())?.trim().slice(0, 80) || null;
-      const help = runQuick(p, ['--help']) + (def.id === 'codex' ? runQuick(p, ['exec', '--help']) : '');
+      const help = runQuick(p, ['--help']);
       helpCache.set(p, help);
     }
-    if (def.id === 'gemini' && p) {
-      const hasKey = ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GENAI_USE_VERTEXAI'].some((k) => process.env[k]);
-      if (!hasKey) {
-        a.available = false;
-        a.note = 'Since 18 Jun 2026 Gemini CLI no longer accepts personal Google accounts. Set GEMINI_API_KEY in .env or use Antigravity CLI (agy).';
-      }
-    }
     if (def.id === 'claude') a.note = 'Runs `claude -p`. Also powers the daily plan and ✨ suggestions.';
-    if (def.id === 'codex') a.note = 'Runs `codex exec` (ChatGPT plan login).';
-    if (def.id === 'agy') a.note = 'Task is written to .frogfirst/tasks/<run>.md in the working folder.';
+    if (def.id === 'agy') a.note = 'Runs `agy -p` in the working folder (read-only: --mode plan). The task is written to .frogfirst/tasks/<run>.md.';
     agents.push(a);
   }
   for (const def of APP_DEFS) {
     const p = findApp(def.apps);
     agents.push({
       id: def.id, name: def.name, vendor: def.vendor, kind: 'app', mode: 'handoff', installed: !!p, available: !!p, path: p, version: null,
-      note: def.id === 'antigravity'
-        ? 'Opens the folder + task file in Antigravity and copies the prompt. Completes when <run>.result.md appears.'
-        : 'Copies the prompt and opens the app. Paste the answer back into FrogFirst.',
+      note: 'Opens the folder + task file in Antigravity and copies the prompt. Completes when <run>.result.md appears.',
       install: def.install,
     });
   }
-  const ollama = await fetchJson('http://127.0.0.1:11434/api/tags');
-  agents.push({
-    id: 'ollama', name: 'Ollama', vendor: 'Local', kind: 'server', mode: 'auto', installed: !!ollama || !!which('ollama'), available: !!ollama?.models?.length,
-    path: 'http://127.0.0.1:11434', version: null, models: (ollama?.models || []).map((m) => m.name),
-    note: ollama ? (ollama.models?.length ? '' : 'No models pulled yet: ollama pull llama3.2') : 'Not running on :11434', install: 'brew install ollama && ollama serve',
-  });
-  const lms = await fetchJson('http://127.0.0.1:1234/v1/models');
-  agents.push({
-    id: 'lmstudio', name: 'LM Studio', vendor: 'Local', kind: 'server', mode: 'auto', installed: !!lms || !!findApp(['LM Studio']), available: !!lms?.data?.length,
-    path: 'http://127.0.0.1:1234', version: null, models: (lms?.data || []).map((m) => m.id),
-    note: lms ? '' : 'Local server not running on :1234', install: 'https://lmstudio.ai/ → Developer → Start server',
-  });
   agentsCache = { scannedAt: new Date().toISOString(), agents };
   log('agents scanned:', agents.filter((a) => a.available).map((a) => a.id).join(', ') || '(none)');
   return agentsCache;
@@ -305,13 +271,10 @@ function hintFor(agentId, text) {
   if (agentId === 'claude' && /not logged in|please run \/login|invalid api key|oauth token|authentication_error|401/i.test(t)) {
     return '💡 Claude CLI is not logged in for background use. Run `claude` in Terminal then `/login`, or run `claude setup-token` and put the token in CLAUDE_CODE_OAUTH_TOKEN in .env, then ./scripts/bridge.sh restart.';
   }
-  if (agentId === 'gemini' && /IneligibleTier|not eligible|GEMINI_API_KEY|auth/i.test(t)) {
-    return '💡 Gemini CLI no longer works with personal Google accounts. Use Antigravity CLI (agy) instead, or set GEMINI_API_KEY in .env.';
+  if (agentId === 'agy' && /not logged in|login|unauthori[sz]ed|401|sign in|authenticat/i.test(t)) {
+    return '💡 Antigravity CLI is not signed in: run `agy` once in Terminal and sign in (or open Antigravity), then retry.';
   }
-  if (agentId === 'gemini' && /trust/i.test(t)) return '💡 This folder is not trusted yet: run `gemini` once inside it in Terminal and choose "Trust".';
-  if (['agy', 'codex'].includes(agentId) && /not logged in|login|unauthori[sz]ed|401|sign in/i.test(t)) {
-    return agentId === 'codex' ? '💡 Codex is not logged in: run `codex login` in Terminal (ChatGPT plan).' : '💡 Antigravity CLI is not signed in: open Antigravity / run `agy` in Terminal and sign in.';
-  }
+  if (agentId === 'agy' && /quota|rate limit|429/i.test(t)) return '💡 Antigravity quota reached: check with `agy usage`.';
   if (/ENOENT|command not found/i.test(t)) return '💡 The CLI was not found on PATH. Re-scan agents in AI Hub; if you use launchd, reinstall with ./scripts/bridge.sh install.';
   if (/operation not permitted|EPERM/i.test(t)) return '💡 macOS blocked file access. Grant Full Disk Access (or Desktop/Documents access) to the node / CLI binary in System Settings → Privacy & Security.';
   return '';
@@ -324,8 +287,6 @@ function tail(text, n = 4) {
 function buildCli(agent, run) {
   const a = [];
   switch (agent.id) {
-    case 'codex':
-      return { cmd: agent.path, args: ['exec', '--skip-git-repo-check', '--color', 'never', '--sandbox', run.allowWrite ? 'workspace-write' : 'read-only', '-'], stdin: run.prompt };
     case 'claude':
       a.push('-p', '--output-format', 'text');
       if (run.model) a.push('--model', run.model);
@@ -334,15 +295,22 @@ function buildCli(agent, run) {
       if (run.purpose === 'plan' && supports(agent, '--no-session-persistence')) a.push('--no-session-persistence');
       return { cmd: agent.path, args: a, stdin: run.prompt };
     case 'agy': {
+      // agy 1.5.x: -p/--print, --output-format, --mode (accept-edits|auto|plan), --dangerously-skip-permissions, --sandbox, --model
       const rel = writeTaskFile(run);
-      if (run.allowWrite) a.push('--dangerously-skip-permissions');
+      if (supports(agent, '--output-format')) a.push('--output-format', 'text');
+      if (run.model && supports(agent, '--model')) a.push('--model', run.model);
+      if (run.allowWrite) {
+        a.push('--dangerously-skip-permissions');
+        if (supports(agent, '--sandbox')) a.push('--sandbox');
+      } else {
+        // read-only: BRIDGE_AGY_READONLY_MODE (default "default" = no --mode flag; print mode cannot approve writes)
+        const mode = String(process.env.BRIDGE_AGY_READONLY_MODE || 'default').trim();
+        if (mode && mode !== 'default' && supports(agent, '--mode')) a.push('--mode', mode);
+      }
       a.push(...String(process.env.BRIDGE_AGY_EXTRA_ARGS || '').split(/\s+/).filter(Boolean));
       a.push('-p', `Read the task file ${rel} in the current folder and carry it out. End with a short summary.`);
       return { cmd: agent.path, args: a, stdin: null };
     }
-    case 'gemini':
-      if (run.allowWrite) a.push('--approval-mode', 'auto_edit');
-      return { cmd: agent.path, args: a, stdin: run.prompt };
     default:
       throw new HttpError(400, 'unsupported_agent', `Agent ${agent.id} cannot run as a CLI`);
   }
@@ -377,44 +345,6 @@ function startCli(run, agent) {
   }
 }
 
-async function startHttp(run, agent) {
-  const ctl = new AbortController();
-  run.abort = ctl;
-  const models = agent.models || [];
-  const model = run.model && models.includes(run.model) ? run.model : models[0];
-  if (!model) throw new HttpError(400, 'no_model', `${agent.name} has no models available`);
-  append(run, `[${agent.name} · ${model}]\n`);
-  const isOllama = agent.id === 'ollama';
-  const url = isOllama ? 'http://127.0.0.1:11434/api/generate' : 'http://127.0.0.1:1234/v1/chat/completions';
-  const body = isOllama ? { model, prompt: run.prompt, stream: true } : { model, stream: true, messages: [{ role: 'user', content: run.prompt }] };
-  (async () => {
-    try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      const decoder = new TextDecoder();
-      let buf = '';
-      for await (const chunk of res.body) {
-        buf += decoder.decode(chunk, { stream: true });
-        let i;
-        while ((i = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, i).trim();
-          buf = buf.slice(i + 1);
-          if (!line) continue;
-          const data = line.startsWith('data:') ? line.slice(5).trim() : line;
-          if (data === '[DONE]') continue;
-          try {
-            const j = JSON.parse(data);
-            append(run, isOllama ? (j.response || '') : (j.choices?.[0]?.delta?.content || ''));
-          } catch { /* partial line */ }
-        }
-      }
-      finish(run, 'completed', { exitCode: 0 });
-    } catch (err) {
-      if (run.status !== 'cancelled') finish(run, 'failed', { error: err.message });
-    }
-  })();
-}
-
 function copyToClipboard(text) {
   const r = spawnSync('pbcopy', [], { input: text, timeout: 5000 });
   return r.status === 0;
@@ -425,11 +355,7 @@ function openApp(args) {
 }
 
 function startHandoff(run, agent) {
-  if (agent.id === 'chatgpt-desktop') {
-    copyToClipboard(run.prompt);
-    openApp(['-a', 'ChatGPT']);
-    append(run, 'Prompt copied to the clipboard and ChatGPT opened. Paste it (⌘V), then paste the answer back into FrogFirst.\n');
-  } else if (agent.id === 'antigravity') {
+  if (agent.id === 'antigravity') {
     const resultRel = path.join('.frogfirst', 'tasks', `${run.id}.result.md`);
     const rel = writeTaskFile(run, `\n---\nWhen you are done, write your final summary to \`${resultRel}\` (relative to the project folder).\n`);
     copyToClipboard(`Read ${rel} and carry it out. When done, write the summary to ${resultRel}.`);
@@ -460,7 +386,7 @@ function pump() {
     }, RUN_TIMEOUT_MS);
     try {
       if (agent.kind === 'cli') startCli(run, agent);
-      else if (agent.kind === 'server') startHttp(run, agent).catch((err) => finish(run, 'failed', { error: err.message }));
+      else throw new Error(`${agent.name} cannot run automatically`);
     } catch (err) {
       finish(run, 'failed', { error: err.message, hint: hintFor(agent.id, err.message) });
     }
@@ -494,10 +420,8 @@ async function createRun(body) {
     if (agent.id !== 'claude') throw new HttpError(400, 'bad_request', 'Planning runs use Claude Code only');
     fs.mkdirSync(PLANS_DIR, { recursive: true });
     cwd = PLANS_DIR;
-  } else if (agent.kind === 'cli' || agent.id === 'antigravity') {
-    cwd = checkWorkdir(workdir);
   } else {
-    cwd = HOME;
+    cwd = checkWorkdir(workdir); // every remaining agent works inside a project folder
   }
   const run = newRun(id, { agentId: agent.id, agentName: agent.name, mode: agent.mode, prompt, cwd, allowWrite: purpose === 'plan' ? false : !!allowWrite, model, purpose, title });
   if (agent.mode === 'handoff') {
@@ -587,6 +511,12 @@ async function route(req, res) {
   if (!authOk(req)) return send(res, 401, { error: 'Missing or invalid bearer token', code: 'unauthorized' });
 
   if (m === 'GET' && p === '/agents') return send(res, 200, await getAgents(url.searchParams.get('rescan') === '1'));
+  const helpMatch = p.match(/^\/agents\/([a-z0-9-]+)\/help$/);
+  if (m === 'GET' && helpMatch) {
+    const agent = (await getAgents()).agents.find((a) => a.id === helpMatch[1]);
+    if (!agent?.path || agent.kind !== 'cli') throw new HttpError(404, 'not_found', 'No CLI help for this agent');
+    return send(res, 200, { id: agent.id, path: agent.path, version: agent.version, help: helpCache.get(agent.path) || '' });
+  }
 
   if (p === '/runs' && m === 'POST') return send(res, 201, await createRun(await readBody(req)));
   if (p === '/runs' && m === 'GET') return send(res, 200, [...runs.values()].map((r) => ({ ...publicRun(r), output: undefined })));

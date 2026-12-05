@@ -27,7 +27,7 @@ function GeneralSettings() {
     try {
       // only the fields of this group – other groups save their own fields
       await update({
-        urgentDays: f.urgentDays, focusMinutes: f.focusMinutes, defaultWorkdir: f.defaultWorkdir, ollamaModel: f.ollamaModel,
+        urgentDays: f.urgentDays, focusMinutes: f.focusMinutes, defaultWorkdir: f.defaultWorkdir,
         keyAreas: f.keyAreasText.split('\n').map((s) => s.trim()).filter(Boolean),
       });
       toast(t('common.saved'), 'success');
@@ -48,7 +48,6 @@ function GeneralSettings() {
         <Num label={t('settings.urgentDays')} value={f.urgentDays} onChange={set('urgentDays')} min={0} max={30} />
         <Num label={t('settings.focusMinutes')} value={f.focusMinutes} onChange={set('focusMinutes')} min={5} max={240} step={5} />
         <label className="field"><span>{t('settings.defaultWorkdir')}</span><input className="input mono" value={f.defaultWorkdir} onChange={set('defaultWorkdir')} /></label>
-        <label className="field"><span>{t('settings.ollamaModel')}</span><input className="input mono" value={f.ollamaModel} onChange={set('ollamaModel')} placeholder="llama3.2" /></label>
       </div>
       <label className="field" style={{ marginTop: 12 }}><span>{t('settings.keyAreas')} <span className="faint">· {t('settings.keyAreasHint')}</span></span>
         <textarea className="textarea" rows={5} value={f.keyAreasText} onChange={set('keyAreasText')} /></label>

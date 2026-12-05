@@ -16,7 +16,6 @@ export default function DelegateDialog() {
   const [workdir, setWorkdir] = useState('');
   const [allowWrite, setAllowWrite] = useState(false);
   const [note, setNote] = useState('');
-  const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null); // ApiError
   const [picking, setPicking] = useState(false);
@@ -42,7 +41,7 @@ export default function DelegateDialog() {
     setBusy(true); setError(null);
     try {
       const run = await api.post(`/tasks/${task._id}/delegate`, {
-        agentId, workdir: needsWorkdir(agent) ? workdir : '', allowWrite: needsWorkdir(agent) && allowWrite, note, model,
+        agentId, workdir: needsWorkdir(agent) ? workdir : '', allowWrite: needsWorkdir(agent) && allowWrite, note,
       });
       refresh(); reloadSettings(); closeDelegate(); openRun(run._id);
     } catch (err) { setError(err); } finally { setBusy(false); }
@@ -77,14 +76,6 @@ export default function DelegateDialog() {
               ))}
             </div>
           </div>
-
-          {agent?.models?.length > 0 && (
-            <label className="field"><span>{t('ai.model')}</span>
-              <select className="select" value={model} onChange={(e) => setModel(e.target.value)}>
-                <option value="">{agent.models[0]}</option>
-                {agent.models.slice(1).map((m) => <option key={m}>{m}</option>)}
-              </select></label>
-          )}
 
           {needsWorkdir(agent) && (
             <div className="field"><span>{t('ai.workdir')}</span>

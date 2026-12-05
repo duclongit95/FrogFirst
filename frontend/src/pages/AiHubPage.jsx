@@ -82,7 +82,8 @@ function AgentCards({ online }) {
   const { t } = useI18n();
   const { toast } = useUI();
   const [rescanning, setRescanning] = useState(false);
-  const { data, setData, error } = useLoad(() => (online ? api.get('/ai/agents') : Promise.resolve(null)), [online]);
+  // re-scan on every visit so a CLI installed after the bridge started shows up immediately
+  const { data, setData, error } = useLoad(() => (online ? api.get('/ai/agents?rescan=1') : Promise.resolve(null)), [online]);
   if (!online) return null;
   const rescan = async () => {
     setRescanning(true);

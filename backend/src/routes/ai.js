@@ -23,6 +23,8 @@ r.get('/ai/agents', ah(async (req, res) => {
   res.json(await bridge('GET', `/agents${req.query.rescan ? '?rescan=1' : ''}`, undefined, { timeoutMs: 60000 }));
 }));
 
+r.get('/ai/agents/:id/help', ah(async (req, res) => res.json(await bridge('GET', `/agents/${encodeURIComponent(req.params.id)}/help`))));
+
 r.get('/ai/roots', ah(async (_req, res) => res.json(await bridge('GET', '/roots'))));
 r.post('/ai/roots', ah(async (req, res) => res.status(201).json(await bridge('POST', '/roots', { path: req.body?.path }))));
 r.delete('/ai/roots', ah(async (req, res) => res.json(await bridge('DELETE', '/roots', { path: req.body?.path || req.query.path }))));
@@ -52,7 +54,7 @@ r.post('/tasks/:id/delegate', ah(async (req, res) => {
   // (folder / configuration errors are not failed runs).
   const id = new mongoose.Types.ObjectId();
   const started = await bridge('POST', '/runs', {
-    id: String(id), agentId, prompt, workdir, allowWrite: !!allowWrite, model: model || (agentId === 'ollama' ? settings.ollamaModel : ''), title: task.title,
+    id: String(id), agentId, prompt, workdir, allowWrite: !!allowWrite, model: model || '', title: task.title,
   });
 
   const run = await AgentRun.create({

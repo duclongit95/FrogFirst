@@ -2,7 +2,7 @@
 // JSON extraction and normalisation of Claude's answer. No I/O.
 import { compareAbcde, isOpen } from './priority.js';
 
-export const AGENT_IDS = ['codex', 'claude', 'agy', 'chatgpt-desktop', 'm365-copilot', 'antigravity', 'ollama', 'lmstudio', 'gemini'];
+export const AGENT_IDS = ['claude', 'agy', 'antigravity'];
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MAX_TASKS = 80;
@@ -71,7 +71,7 @@ export function buildPlanContext({ date, tasks, goals, settings, doneRecent = []
 
 const SCHEMA = `{ "summary": "", "frog": {"task":"T1","reason":""},
   "schedule": [{"task":"T1","start":"08:30","end":"10:25","pomodoros":4,"abcde":"A","rank":1,"reason":""}],
-  "delegate": [{"task":"T5","agent":"codex|claude|agy|chatgpt-desktop|antigravity|ollama","reason":""}],
+  "delegate": [{"task":"T5","agent":"claude|agy|antigravity","reason":""}],
   "defer": [{"task":"T7","reason":""}], "eliminate": [{"task":"T9","reason":""}],
   "goals": [{"goal":"G1","status":"on_track|at_risk|stalled","comment":""}],
   "newTasks": [{"title":"","goal":"G1","abcde":"B","estimateMin":50,"reason":""}],
