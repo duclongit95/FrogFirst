@@ -23,6 +23,7 @@ export async function startIdeas({ focus = '', count = 5, agent = 'claude' } = {
   const prompt = buildIdeasPrompt({
     profile: settings.ideaProfile, keyAreas: settings.keyAreas, goals, doneTitles: done.map((t) => t.title),
     avoid, focus, count, language: settings.language,
+    constraints: { computerOnly: settings.ideaComputerOnly !== false, anonymous: settings.ideaAnonymous !== false, capital: settings.ideaCapital },
   });
   const id = new mongoose.Types.ObjectId();
   const run = await IdeaRun.create({ _id: id, focus, count, agent, avoid, bridgeRunId: String(id), startedAt: new Date() });
@@ -55,7 +56,7 @@ export async function syncIdeaRun(run) {
   run.finishedAt = new Date();
   if (r.status === 'completed') {
     try {
-      const ideas = normalizeIdeas(extractJson(run.raw), { max: run.count || 8, avoid: run.avoid });
+      const ideas = normalizeIdeas(extractJson(run.raw), { max: run.count || 10, avoid: run.avoid });
       if (!ideas.length) throw new Error('no usable ideas in the answer');
       await Idea.insertMany(ideas.map((i) => ({ ...i, batch: run._id, agent: run.agent })));
       run.ideas = ideas.length;
@@ -89,7 +90,7 @@ export async function convertIdea(idea) {
   const keyArea = s.ideaKeyArea || 'Kiếm thêm thu nhập';
   if (!(s.keyAreas || []).includes(keyArea)) await Settings.updateOne({ _id: 'singleton' }, { $push: { keyAreas: keyArea } });
   const description = [idea.pitch, idea.revenueModel && `💰 ${idea.revenueModel}`, idea.timeToFirstRevenue && `⏱ ${idea.timeToFirstRevenue}`,
-    idea.startupCost && `💵 ${idea.startupCost}`, idea.risks?.length && `⚠ ${idea.risks.join('; ')}`].filter(Boolean).join('\n');
+    idea.startupCost && `💵 ${idea.startupCost}`, idea.anonymity && `🕶 ${idea.anonymity}`, idea.risks?.length && `⚠ ${idea.risks.join('; ')}`].filter(Boolean).join('\n');
   const goal = await Goal.create({ title: idea.title, description, horizon: 'quarter', keyArea, priority: 2, color: '#F59E0B' });
   const tasks = await Task.insertMany((idea.firstSteps || []).map((title, i) => ({
     title, goal: goal._id, keyArea, abcde: 'B', abcdeRank: i + 1, estimateMin: (s.pomodoroWork || 25) * 2, order: i,

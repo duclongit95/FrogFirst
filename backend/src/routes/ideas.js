@@ -32,7 +32,7 @@ r.get('/runs/:id/raw', ah(async (req, res) => {
 }));
 
 r.post('/generate', ah(async (req, res) => {
-  const run = await startIdeas({ focus: String(req.body?.focus || ''), count: Number(req.body?.count) || 5, agent: checkAgent(req.body?.agent) });
+  const run = await startIdeas({ focus: String(req.body?.focus || ''), count: Math.min(10, Number(req.body?.count) || 5), agent: checkAgent(req.body?.agent) });
   res.status(201).json(await IdeaRun.findById(run._id, RUN_FIELDS).lean());
 }));
 

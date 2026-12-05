@@ -15,7 +15,8 @@ export const IDEA_SCHEMA = `{ "ideas": [ {
   "effort": "s|m|l",
   "hoursPerWeek": 5,
   "timeToFirstRevenue": "e.g. 4–6 weeks",
-  "startupCost": "e.g. ~0 / under 5 million VND",
+  "startupCost": "realistic amount to invest, e.g. ~0 / 5–20 million VND",
+  "anonymity": "how to run it without revealing my identity (brand/pseudonym, platform, payments)",
   "firstSteps": ["verb-first step ~1–2 pomodoros", "…3–5 steps"],
   "risks": ["…"]
 } ] }`;
@@ -30,9 +31,11 @@ export const IDEA_SCHEMA = `{ "ideas": [ {
  * @param {string} [p.focus]     optional direction for this round
  * @param {number} [p.count]
  * @param {string} [p.language]
+ * @param {{computerOnly?: boolean, anonymous?: boolean, capital?: string}} [p.constraints]
  */
-export function buildIdeasPrompt({ profile = '', keyAreas = [], goals = [], doneTitles = [], avoid = [], focus = '', count = 5, language = 'vi' }) {
-  const n = clampInt(count, 1, 8, 5);
+export function buildIdeasPrompt({ profile = '', keyAreas = [], goals = [], doneTitles = [], avoid = [], focus = '', count = 5, language = 'vi', constraints = {} }) {
+  const n = clampInt(count, 1, 10, 5);
+  const { computerOnly = true, anonymous = true, capital = '' } = constraints;
   const data = {
     profile: str(profile, 3000) || undefined,
     keyResultAreas: keyAreas.slice(0, 20),
@@ -41,13 +44,22 @@ export function buildIdeasPrompt({ profile = '', keyAreas = [], goals = [], done
     recentlyCompletedTasks: doneTitles.slice(0, 60),
     alreadySuggested_doNotRepeat: avoid.slice(0, 80),
     focusForThisRound: str(focus, 500) || undefined,
+    constraints: { computerOnly, anonymous, capital: str(capital, 200) || undefined },
   };
   return [
     `I have free time and want to start a new side project to EARN MONEY. Suggest ${n} concrete, realistic project ideas for me.`,
     '',
     'Rules:',
-    '- Base them on my profile, skills shown by my goals and completed tasks, and my key result areas. Prefer ideas that reuse what I already know.',
-    '- Each idea must be doable by one person part-time, legal and ethical, with a clear paying customer and a realistic first-revenue path.',
+    computerOnly
+      ? '- Cover the WHOLE range of money-making projects that can be done entirely on a computer / online (no physical stock handling, no on-site work, no meetings in person). They do not have to match my current skills – if new skills are needed, say what to learn. Still mention when my profile/goals give me an edge.'
+      : '- Base them on my profile, skills shown by my goals and completed tasks, and my key result areas. Prefer ideas that reuse what I already know.',
+    capital
+      ? `- I can invest extra capital: ${str(capital, 200)}. Include ideas that need investment when the return justifies it, and state the amount.`
+      : '- Prefer low-cost ideas; state any capital needed.',
+    anonymous
+      ? '- I must NOT reveal my identity: no real name, face, voice or personal brand, no public profile tied to me. Every idea needs a concrete "anonymity" plan (pseudonymous brand, platform/marketplace, how payments are received). Anonymous to customers and the public only – it must stay legal, with proper registration and taxes.'
+      : '- Explain in "anonymity" whether the idea needs a public personal brand.',
+    '- Each idea must be doable by one person part-time, legal and ethical (no scams, spam, gambling, piracy, fake reviews or misleading customers), with a clear paying customer and a realistic first-revenue path.',
     '- Mix quick wins (low cost, first revenue in weeks) and bigger bets. Be specific: name the niche, the offer and a price point.',
     '- Do not repeat or lightly reword anything in alreadySuggested_doNotRepeat, and do not duplicate my current goals.',
     '- firstSteps: 3–5 concrete next actions, each starting with a verb, small enough for 1–2 pomodoros.',
@@ -62,7 +74,7 @@ export function buildIdeasPrompt({ profile = '', keyAreas = [], goals = [], done
 }
 
 /** Turn Claude's JSON into safe idea objects (drops empties and duplicates). */
-export function normalizeIdeas(raw, { max = 8, avoid = [] } = {}) {
+export function normalizeIdeas(raw, { max = 10, avoid = [] } = {}) {
   const list = Array.isArray(raw) ? raw : arr(raw?.ideas, 20);
   const seen = new Set(avoid.map((t) => t.trim().toLowerCase()));
   const out = [];
@@ -79,7 +91,8 @@ export function normalizeIdeas(raw, { max = 8, avoid = [] } = {}) {
       effort: oneOf(it.effort, ['s', 'm', 'l'], 'm'),
       hoursPerWeek: clampInt(it.hoursPerWeek, 1, 60, null),
       timeToFirstRevenue: str(it.timeToFirstRevenue, 80),
-      startupCost: str(it.startupCost, 120),
+      startupCost: str(it.startupCost, 160),
+      anonymity: str(it.anonymity, 500),
       firstSteps: arr(it.firstSteps, 6).map((s) => str(typeof s === 'string' ? s : s?.title, 200)).filter(Boolean),
       risks: arr(it.risks, 5).map((s) => str(s, 200)).filter(Boolean),
     });

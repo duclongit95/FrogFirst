@@ -17,14 +17,25 @@ function Profile() {
   const { settings, update } = useSettings();
   const { toast } = useUI();
   const [text, setText] = useState(null);
-  useEffect(() => { if (settings && text === null) setText(settings.ideaProfile || ''); }, [settings, text]);
+  const [capital, setCapital] = useState(null);
+  useEffect(() => {
+    if (settings && text === null) { setText(settings.ideaProfile || ''); setCapital(settings.ideaCapital || ''); }
+  }, [settings, text]);
   if (text === null) return null;
-  const save = async () => { try { await update({ ideaProfile: text }); toast(t('common.saved'), 'success'); } catch (e) { toast(e.message, 'error'); } };
+  const save = async () => { try { await update({ ideaProfile: text, ideaCapital: capital }); toast(t('common.saved'), 'success'); } catch (e) { toast(e.message, 'error'); } };
+  const toggle = (k) => (e) => update({ [k]: e.target.checked }).catch((err) => toast(err.message, 'error'));
+  const dirty = text !== (settings.ideaProfile || '') || capital !== (settings.ideaCapital || '');
   return (
     <section className="card">
       <h3 style={{ marginBottom: 6 }}>{t('ideas.profileTitle')}</h3>
       <textarea className="textarea" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('ideas.profilePh')} />
-      <div className="btn-row" style={{ marginTop: 8 }}><button type="button" className="btn btn-sm" disabled={text === (settings.ideaProfile || '')} onClick={save}>{t('ideas.saveProfile')}</button></div>
+      <h3 style={{ margin: '12px 0 4px' }}>{t('ideas.constraints')}</h3>
+      <label className="check-line" style={{ marginTop: 4 }}><input type="checkbox" className="check" checked={settings.ideaComputerOnly !== false} onChange={toggle('ideaComputerOnly')} /> 💻 {t('ideas.computerOnly')}</label>
+      <label className="check-line" style={{ marginTop: 4 }}><input type="checkbox" className="check" checked={settings.ideaAnonymous !== false} onChange={toggle('ideaAnonymous')} /> 🕶 {t('ideas.anonymous')}</label>
+      {settings.ideaAnonymous !== false && <p className="faint" style={{ margin: '2px 0 0 26px', fontSize: 12 }}>{t('ideas.legalNote')}</p>}
+      <label className="field" style={{ marginTop: 8 }}><span>💵 {t('ideas.capital')}</span>
+        <input className="input" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder={t('ideas.capitalPh')} /></label>
+      <div className="btn-row" style={{ marginTop: 8 }}><button type="button" className="btn btn-sm" disabled={!dirty} onClick={save}>{t('ideas.saveProfile')}</button></div>
     </section>
   );
 }
@@ -55,6 +66,7 @@ function IdeaCard({ idea, onChange }) {
       {idea.pitch && <p className="idea-pitch">{idea.pitch}</p>}
       {idea.fit && <p className="idea-line"><b>{t('ideas.fit')}:</b> {idea.fit}</p>}
       {idea.revenueModel && <p className="idea-line"><b>{t('ideas.revenue')}:</b> {idea.revenueModel}</p>}
+      {idea.anonymity && <p className="idea-line idea-anon"><b>🕶 {t('ideas.anonymity')}:</b> {idea.anonymity}</p>}
       {idea.firstSteps.length > 0 && (
         <div className="idea-line"><b>{t('ideas.steps')}:</b><ol>{idea.firstSteps.map((s) => <li key={s}>{s}</li>)}</ol></div>
       )}
@@ -115,7 +127,7 @@ export default function IdeasPage() {
             <input className="input" value={focus} onChange={(e) => setFocus(e.target.value)} placeholder={t('ideas.focusPh')} disabled={generating} />
             <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('ideas.count')}</span>
               <select className="select" style={{ width: 70 }} value={count} onChange={(e) => setCount(Number(e.target.value))} disabled={generating}>
-                {[3, 4, 5, 6, 8].map((n) => <option key={n}>{n}</option>)}
+                {[3, 5, 8, 10].map((n) => <option key={n}>{n}</option>)}
               </select></label>
           </div>
           <AiButtons labelKey="ideas.ask" onRun={ask} disabled={generating} className="ideas-ai-buttons" />

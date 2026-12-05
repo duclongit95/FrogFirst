@@ -11,6 +11,7 @@ const IdeaSchema = new mongoose.Schema({
   hoursPerWeek: { type: Number, default: null },
   timeToFirstRevenue: { type: String, default: '' },
   startupCost: { type: String, default: '' },
+  anonymity: { type: String, default: '' },
   firstSteps: { type: [String], default: [] },
   risks: { type: [String], default: [] },
   status: { type: String, enum: ['new', 'saved', 'dismissed', 'converted'], default: 'new' },
