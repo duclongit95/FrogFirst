@@ -10,6 +10,8 @@ LOG="$LOG_DIR/bridge.log"
 PID_FILE="$LOG_DIR/bridge.pid"
 LABEL="com.frogfirst.bridge"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+# launchd cannot write into TCC-protected folders (Desktop/Documents), so LaunchAgent logs live here:
+LD_LOG_DIR="$HOME/Library/Logs/FrogFirst"
 UID_NUM="$(id -u)"
 mkdir -p "$LOG_DIR"
 
@@ -45,6 +47,10 @@ bridge_pids() {
 }
 
 launchd_loaded() { launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1; }
+launchd_info() {
+  launchd_loaded || { echo "launchd   : not loaded"; return; }
+  launchctl print "gui/$UID_NUM/$LABEL" 2>/dev/null | grep -E '^\s*(state|pid|runs|last exit code|last exit reason|spawn type) =' | sed 's/^\s*/launchd   : /'
+}
 
 wait_healthy() {
   for _ in $(seq 1 30); do healthy && return 0; sleep 0.5; done
@@ -98,7 +104,8 @@ cmd_status() {
   local pids; pids="$(bridge_pids | xargs)"
   echo "running   : $([ -n "$pids" ] && echo "yes (pid $pids)" || echo no)"
   echo "healthy   : $(healthy && echo "yes – http://$HOST:$PORT" || echo no)"
-  if [ -f "$PLIST" ]; then echo "autostart : installed ($(launchd_loaded && echo loaded || echo 'not loaded'))"; else echo "autostart : not installed (./scripts/bridge.sh install)"; fi
+  if [ -f "$PLIST" ]; then echo "autostart : installed ($(launchd_loaded && echo loaded || echo 'not loaded'))"; launchd_info
+    echo "launchd log: $LD_LOG_DIR/bridge.err.log"; tail -5 "$LD_LOG_DIR/bridge.err.log" 2>/dev/null | sed 's/^/  | /'; else echo "autostart : not installed (./scripts/bridge.sh install)"; fi
   echo "log       : $LOG"
   echo "stdout    : $LOG_DIR/bridge.out.log"
   healthy && curl -s -m 2 --noproxy '*' "http://$HOST:$PORT/health" && echo
@@ -111,7 +118,7 @@ cmd_install() {
   local npm_bin; npm_bin="$(npm prefix -g 2>/dev/null)/bin"
   [ -n "${NVM_BIN:-}" ] && extra="$extra:$NVM_BIN"
   local path_value; path_value="$(printf '%s' "$PATH:$extra:$npm_bin:/usr/bin:/bin:/usr/sbin:/sbin" | tr ':' '\n' | awk 'NF && !seen[$0]++' | paste -sd: -)"
-  mkdir -p "$HOME/Library/LaunchAgents"
+  mkdir -p "$HOME/Library/LaunchAgents" "$LD_LOG_DIR"
   [ -f "$PLIST" ] && launchctl bootout "gui/$UID_NUM/$LABEL" 2>/dev/null || true
   cmd_stop >/dev/null 2>&1 || true
   cat > "$PLIST" <<PLIST
@@ -127,12 +134,12 @@ cmd_install() {
     <string>--log</string>
     <string>$LOG</string>
   </array>
-  <key>WorkingDirectory</key><string>$ROOT/host-bridge</string>
+  <key>WorkingDirectory</key><string>$LD_LOG_DIR</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
-  <key>StandardOutPath</key><string>$LOG_DIR/bridge.out.log</string>
-  <key>StandardErrorPath</key><string>$LOG_DIR/bridge.err.log</string>
+  <key>StandardOutPath</key><string>$LD_LOG_DIR/bridge.out.log</string>
+  <key>StandardErrorPath</key><string>$LD_LOG_DIR/bridge.err.log</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key><string>$path_value</string>
@@ -148,8 +155,9 @@ PLIST
     green "LaunchAgent installed: the bridge now starts automatically at login ($PLIST)"
   else
     red "LaunchAgent installed but the bridge is not healthy yet."
-    tail -8 "$LOG_DIR/bridge.err.log" 2>/dev/null
-    if grep -qi 'operation not permitted' "$LOG_DIR/bridge.err.log" 2>/dev/null; then
+    launchd_info
+    tail -8 "$LD_LOG_DIR/bridge.err.log" 2>/dev/null
+    if grep -qi 'operation not permitted\|EPERM' "$LD_LOG_DIR/bridge.err.log" 2>/dev/null; then
       yellow "macOS is blocking access to $ROOT (Desktop is a protected folder)."
       yellow "Fix: System Settings → Privacy & Security → Full Disk Access → + → add: $(readlink -f "$n" 2>/dev/null || echo "$n")"
       yellow "Then run: ./scripts/bridge.sh restart"

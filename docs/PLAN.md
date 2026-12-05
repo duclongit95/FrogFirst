@@ -6,7 +6,7 @@
 | 1 | Skeleton: logo, Docker Compose, models, priority logic + tests, frontend shell + i18n + dark mode | ✅ |
 | 2 | Today, Tasks (drawer), Goals, Matrix, Pareto, Planning, Reports; timer; Frog Mode; sample data; JSON export/import | ✅ |
 | 3 | Pomodoro (backend state machine), global timer bar, notifications | ✅ |
-| 4 | Host AI Bridge for macOS + bridge.sh + LaunchAgent; AI Hub; delegation; allowed roots + folder picker | ⏳ |
+| 4 | Host AI Bridge for macOS + bridge.sh + LaunchAgent; AI Hub; delegation; allowed roots + folder picker | ✅ |
 | 5 | Claude daily review & plan; ✨ Claude assist per task; 🩺 Claude CLI check | ⏳ |
 | 6 | Week time-blocking, evening reminder, keyboard shortcuts, PWA | ⏳ |
 | 7 | README, full test run, build, end-to-end check | ⏳ |
@@ -28,3 +28,13 @@
   `effectiveQuadrant = quadrant ?? suggested`.
 - **Frog suggestion**: open A tasks by ABCDE → rank → value; fallback to highest-value top-20% task.
 - **Pareto curve**: cumulative value % over open top-level tasks sorted by value.
+
+## macOS lessons (phase 4)
+- **launchd + TCC**: a LaunchAgent whose `WorkingDirectory` or `StandardOut/ErrorPath` is inside `~/Desktop`
+  fails with `last exit code = 78: EX_CONFIG` (launchd cannot open protected folders). The plist therefore uses
+  `~/Library/Logs/FrogFirst` for both; node itself may then read the project on Desktop (allowed after the first prompt).
+- **launchd PATH** is minimal: `bridge.sh install` writes the user's full PATH (Homebrew, ~/.local/bin, npm global, nvm) into
+  `EnvironmentVariables`, otherwise `claude`/`codex`/`agy` are not found.
+- `claude -p` started by launchd keeps using the user's login; `CLAUDE_CODE_OAUTH_TOKEN` is only needed if it says "Not logged in".
+- Files written from the assistant's sandbox can arrive with mode 600; Dockerfiles `chmod -R a+rX` the copied sources.
+- `bridge.sh start` uses `setsid` (via perl) so Ctrl+C in the launching Terminal never stops the bridge.
