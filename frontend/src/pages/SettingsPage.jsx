@@ -8,6 +8,7 @@ import { useSettings } from '../lib/settings.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import { ymd } from '../lib/format.js';
 import { bell, notify } from '../lib/sound.js';
+import ClaudeCheck from '../components/ClaudeCheck.jsx';
 
 function Num({ label, value, onChange, min, max, step = 1 }) {
   return <label className="field"><span>{label}</span><input className="input" type="number" min={min} max={max} step={step} value={value} onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} /></label>;
@@ -24,8 +25,11 @@ function GeneralSettings() {
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v?.target ? v.target.value : v }));
   const save = async () => {
     try {
-      const { keyAreasText, _id, __v, createdAt, updatedAt, recentWorkdirs, ...rest } = f;
-      await update({ ...rest, keyAreas: keyAreasText.split('\n').map((s) => s.trim()).filter(Boolean) });
+      // only the fields of this group – other groups save their own fields
+      await update({
+        urgentDays: f.urgentDays, focusMinutes: f.focusMinutes, defaultWorkdir: f.defaultWorkdir, ollamaModel: f.ollamaModel,
+        keyAreas: f.keyAreasText.split('\n').map((s) => s.trim()).filter(Boolean),
+      });
       toast(t('common.saved'), 'success');
     } catch (e) { toast(e.message, 'error'); }
   };
@@ -43,8 +47,6 @@ function GeneralSettings() {
           </select></label>
         <Num label={t('settings.urgentDays')} value={f.urgentDays} onChange={set('urgentDays')} min={0} max={30} />
         <Num label={t('settings.focusMinutes')} value={f.focusMinutes} onChange={set('focusMinutes')} min={5} max={240} step={5} />
-        <label className="field"><span>{t('settings.workdayStart')}</span><input className="input" type="time" value={f.workdayStart} onChange={set('workdayStart')} /></label>
-        <Num label={t('settings.capacity')} value={f.aiPlanCapacityMin} onChange={set('aiPlanCapacityMin')} min={30} max={960} step={15} />
         <label className="field"><span>{t('settings.defaultWorkdir')}</span><input className="input mono" value={f.defaultWorkdir} onChange={set('defaultWorkdir')} /></label>
         <label className="field"><span>{t('settings.ollamaModel')}</span><input className="input mono" value={f.ollamaModel} onChange={set('ollamaModel')} placeholder="llama3.2" /></label>
       </div>
@@ -146,6 +148,36 @@ function PomodoroSettings() {
   );
 }
 
+function ClaudeSettings() {
+  const { t } = useI18n();
+  const { settings, update } = useSettings();
+  const { toast } = useUI();
+  const [f, setF] = useState(null);
+  useEffect(() => { if (settings && !f) setF(settings); }, [settings, f]);
+  if (!f) return null;
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v?.target ? v.target.value : v }));
+  const save = async () => {
+    try {
+      await update({ aiPlanAuto: !!f.aiPlanAuto, aiPlanTime: f.aiPlanTime, aiPlanModel: f.aiPlanModel.trim(), aiPlanCapacityMin: f.aiPlanCapacityMin, workdayStart: f.workdayStart });
+      toast(t('common.saved'), 'success');
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  return (
+    <section className="card card-ai settings-card">
+      <h2>✨ {t('settings.claude')}</h2>
+      <label className="check-line" style={{ marginTop: 0 }}><input type="checkbox" className="check" checked={!!f.aiPlanAuto} onChange={(e) => set('aiPlanAuto')(e.target.checked)} /> {t('claude.auto')}</label>
+      <div className="grid grid-2" style={{ marginTop: 10 }}>
+        <label className="field"><span>{t('claude.autoTime')}</span><input className="input" type="time" value={f.aiPlanTime} onChange={set('aiPlanTime')} /></label>
+        <label className="field"><span>{t('claude.model')}</span><input className="input mono" value={f.aiPlanModel} onChange={set('aiPlanModel')} placeholder={t('claude.modelPh')} /></label>
+        <label className="field"><span>{t('settings.workdayStart')}</span><input className="input" type="time" value={f.workdayStart} onChange={set('workdayStart')} /></label>
+        <Num label={t('settings.capacity')} value={f.aiPlanCapacityMin} onChange={set('aiPlanCapacityMin')} min={30} max={960} step={15} />
+      </div>
+      <div className="btn-row"><button type="button" className="btn btn-primary" onClick={save}>{t('common.save')}</button></div>
+      <div style={{ marginTop: 12 }}><ClaudeCheck /></div>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { t } = useI18n();
   return (
@@ -153,9 +185,10 @@ export default function SettingsPage() {
       <PageHeader pageKey="settings" />
       <div className="grid" style={{ maxWidth: 860 }}>
         <GeneralSettings />
+        <ClaudeSettings />
         <PomodoroSettings />
         <DataSettings />
-        {[['claude', 5], ['evening', 6]].map(([k, p]) => (
+        {[['evening', 6]].map(([k, p]) => (
           <section key={k} className="card settings-card placeholder-card"><h2>{t(`settings.${k}`)}</h2><p className="faint">{t('common.phaseSoon', { phase: p })}</p></section>
         ))}
       </div>

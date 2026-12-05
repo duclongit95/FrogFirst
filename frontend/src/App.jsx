@@ -17,6 +17,7 @@ import PomodoroPage from './pages/PomodoroPage.jsx';
 import AiHubPage from './pages/AiHubPage.jsx';
 import DelegateDialog from './components/DelegateDialog.jsx';
 import RunViewer from './components/RunViewer.jsx';
+import AssistModal from './components/AssistModal.jsx';
 import { useUI } from './lib/ui.jsx';
 
 export default function App() {
@@ -45,6 +46,7 @@ export default function App() {
       <FrogMode />
       <DelegateDialog />
       <RunViewer />
+      <AssistModal />
       <ConfirmDialog />
       <Toasts />
     </div>

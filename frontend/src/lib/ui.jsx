@@ -8,6 +8,7 @@ export function UIProvider({ children }) {
   const [frogTask, setFrogTask] = useState(null);
   const [delegateTask, setDelegateTask] = useState(null); // task object
   const [runId, setRunId] = useState(null);
+  const [assistTask, setAssistTask] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [version, setVersion] = useState(0);
@@ -23,6 +24,8 @@ export function UIProvider({ children }) {
   const closeDelegate = useCallback(() => setDelegateTask(null), []);
   const openRun = useCallback((id) => setRunId(id), []);
   const closeRun = useCallback(() => setRunId(null), []);
+  const openAssist = useCallback((task) => setAssistTask(task), []);
+  const closeAssist = useCallback(() => setAssistTask(null), []);
 
   const toast = useCallback((message, kind = 'info') => {
     const id = ++toastId.current;
@@ -38,9 +41,9 @@ export function UIProvider({ children }) {
 
   const value = useMemo(() => ({
     drawer, openTask, newTask, closeDrawer, frogTask, openFrogMode, closeFrogMode,
-    delegateTask, openDelegate, closeDelegate, runId, openRun, closeRun,
+    delegateTask, openDelegate, closeDelegate, runId, openRun, closeRun, assistTask, openAssist, closeAssist,
     toast, toasts, confirm, confirmState, settleConfirm, version, refresh,
-  }), [drawer, frogTask, delegateTask, runId, toasts, confirmState, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [drawer, frogTask, delegateTask, runId, assistTask, toasts, confirmState, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 }

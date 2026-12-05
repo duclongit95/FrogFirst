@@ -133,6 +133,28 @@ export default {
     st: { queued: 'Queued', running: 'Running', handoff: 'Waiting for your paste', completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled' },
     readOnly: 'Read-only', write: 'May edit files', bridgeOffline: 'AI Bridge is offline – open AI Hub to see how to start it.',
   },
+  plan: {
+    title: "✨ Claude review & today's plan", notePh: 'Note for Claude (optional): afternoon meetings, focus on X, tired…',
+    ask: '✨ Ask Claude to plan', generating: 'Claude is reviewing your tasks and planning… {s}', cancel: 'Cancel',
+    failed: 'Could not create a plan', showRaw: "Show Claude's output", retry: 'Retry', check: '🩺 Check Claude CLI',
+    summary: 'Summary', frog: '🐸 Frog', schedule: "Today's schedule", total: 'Total {min}', delegate: '🤖 Delegate', defer: '⏭ Defer',
+    eliminate: '🗑 Eliminate', goals: 'Goal review', risks: '⚠ Risks', tips: '💡 Tips', newTasks: 'Suggested new tasks',
+    accept: '✓ Accept & apply', regenerate: '↻ Make another plan', feedbackPh: 'What should be different? (e.g. another frog, lighter afternoon, focus on the K8s goal…)',
+    send: 'Send to Claude', version: 'Version {v}', accepted: '✓ Plan applied at {t}', details: 'Show details', hide: 'Collapse',
+    remake: '↻ Make again', applied: 'Plan applied – {n} new tasks.', none: 'None', autoAdded: 'auto-added',
+    status: { on_track: 'On track', at_risk: 'At risk', stalled: 'Stalled' }, trigger: { manual: 'manual', auto: 'automatic', regenerate: 'regenerated' },
+    st: { generating: 'Generating', ready: 'Ready', failed: 'Failed', accepted: 'Applied', superseded: 'Superseded', cancelled: 'Cancelled' },
+    offline: 'AI Bridge is offline. Start it: ./scripts/bridge.sh start', overCapacity: '⚠ Over capacity {cap}',
+  },
+  assist: {
+    title: '✨ Claude suggestion', thinking: 'Claude is analysing this task… {s}', field: 'Field', current: 'Current', suggested: 'Suggested',
+    steps: 'Suggested steps (~1 pomodoro each)', applySel: 'Apply selected', askAgain: 'Ask again', applied: "Applied Claude's suggestion",
+    reasoning: 'Reasoning', failed: 'Claude could not answer', nothing: 'Nothing to apply',
+  },
+  claude: {
+    auto: 'Plan automatically every morning', autoTime: 'Auto-plan time', model: 'Model (empty = default)', modelPh: 'e.g. sonnet, opus',
+    checking: 'Asking Claude…', ok: '✓ Claude CLI works ({ms} ms): {out}', fail: '✗ Claude CLI failed ({ms} ms)',
+  },
   quotes: [
     'Eat that frog!',
     'If you have to eat two frogs, eat the ugliest one first.',

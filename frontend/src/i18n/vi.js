@@ -133,6 +133,28 @@ export default {
     st: { queued: 'Đang chờ', running: 'Đang chạy', handoff: 'Chờ bạn dán kết quả', completed: 'Hoàn tất', failed: 'Lỗi', cancelled: 'Đã huỷ' },
     readOnly: 'Chỉ đọc', write: 'Được sửa file', bridgeOffline: 'AI Bridge đang tắt – mở AI Hub để xem cách khởi động.',
   },
+  plan: {
+    title: '✨ Claude review & kế hoạch hôm nay', notePh: 'Ghi chú cho Claude (tuỳ chọn): họp chiều, muốn ưu tiên việc X, mệt…',
+    ask: '✨ Nhờ Claude lập kế hoạch', generating: 'Claude đang xem việc của bạn và lập kế hoạch… {s}', cancel: 'Huỷ',
+    failed: 'Không tạo được kế hoạch', showRaw: 'Xem output của Claude', retry: 'Thử lại', check: '🩺 Kiểm tra Claude CLI',
+    summary: 'Tóm tắt', frog: '🐸 Con ếch', schedule: 'Lịch hôm nay', total: 'Tổng {min}', delegate: '🤖 Giao AI', defer: '⏭ Để sau',
+    eliminate: '🗑 Loại bỏ', goals: 'Review mục tiêu', risks: '⚠ Rủi ro', tips: '💡 Gợi ý', newTasks: 'Việc mới đề xuất',
+    accept: '✓ Đồng ý & áp dụng', regenerate: '↻ Tạo kế hoạch khác', feedbackPh: 'Bạn muốn khác thế nào? (vd: ếch khác, buổi chiều nhẹ hơn, ưu tiên mục tiêu K8s…)',
+    send: 'Gửi cho Claude', version: 'Phương án {v}', accepted: '✓ Đã áp dụng kế hoạch lúc {t}', details: 'Xem chi tiết', hide: 'Thu gọn',
+    remake: '↻ Tạo lại', applied: 'Đã áp dụng kế hoạch – {n} việc mới.', none: 'Không có', autoAdded: 'tự thêm',
+    status: { on_track: 'Đúng hướng', at_risk: 'Có rủi ro', stalled: 'Đang chững' }, trigger: { manual: 'thủ công', auto: 'tự động', regenerate: 'tạo lại' },
+    st: { generating: 'Đang tạo', ready: 'Sẵn sàng', failed: 'Lỗi', accepted: 'Đã áp dụng', superseded: 'Thay thế', cancelled: 'Đã huỷ' },
+    offline: 'AI Bridge đang tắt. Khởi động: ./scripts/bridge.sh start', overCapacity: '⚠ Vượt sức chứa {cap}',
+  },
+  assist: {
+    title: '✨ Claude gợi ý', thinking: 'Claude đang phân tích việc này… {s}', field: 'Mục', current: 'Hiện tại', suggested: 'Đề xuất',
+    steps: 'Các bước đề xuất (mỗi bước ~1 pomodoro)', applySel: 'Áp dụng mục đã chọn', askAgain: 'Hỏi lại', applied: 'Đã áp dụng gợi ý của Claude',
+    reasoning: 'Lý do', failed: 'Claude chưa trả lời được', nothing: 'Không có gì để áp dụng',
+  },
+  claude: {
+    auto: 'Tự lập kế hoạch mỗi sáng', autoTime: 'Giờ tự lập kế hoạch', model: 'Model (để trống = mặc định)', modelPh: 'vd: sonnet, opus',
+    checking: 'Đang hỏi Claude…', ok: '✓ Claude CLI hoạt động ({ms} ms): {out}', fail: '✗ Claude CLI lỗi ({ms} ms)',
+  },
   quotes: [
     'Hãy ăn con ếch đó!',
     'Nếu phải ăn hai con ếch, hãy ăn con xấu xí nhất trước.',

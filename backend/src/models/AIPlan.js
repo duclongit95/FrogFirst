@@ -6,6 +6,10 @@ const AIPlanSchema = new mongoose.Schema({
   status: { type: String, enum: ['generating', 'ready', 'failed', 'accepted', 'superseded', 'cancelled'], default: 'generating' },
   trigger: { type: String, enum: ['manual', 'auto', 'regenerate'], default: 'manual' },
   feedback: { type: String, default: '' },
+  note: { type: String, default: '' },
+  basedOn: { type: mongoose.Schema.Types.ObjectId, ref: 'AIPlan', default: null },
+  keys: { type: mongoose.Schema.Types.Mixed, default: null }, // { taskById, goalById, taskKeyById, goalKeyById }
+  hint: { type: String, default: '' },
   bridgeRunId: { type: String, default: null },
   prompt: { type: String, default: '' },
   raw: { type: String, default: '' },

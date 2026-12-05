@@ -225,3 +225,42 @@ input[type="range"] { accent-color: var(--brand-orange); }
 .ai-hist-row { display: flex; gap: 10px; align-items: center; background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; cursor: pointer; text-align: left; }
 .ai-hist-row:hover { border-color: var(--ai-purple); }
 .ai-hist-row > span:first-child { flex: 1; font-weight: 550; }
+
+/* ---------- AI plan / assist ---------- */
+.btn-ai-solid { background: var(--ai-purple); border-color: var(--ai-purple); color: #fff; }
+.btn-ai-solid:hover:not(:disabled) { background: #7C3AED; }
+.plan-card { margin-bottom: 16px; }
+.plan-ask { display: flex; gap: 10px; align-items: flex-start; }
+.plan-ask .textarea { min-height: 44px; }
+.plan-box-generating { display: flex; gap: 10px; align-items: center; padding: 8px 0; color: var(--text-muted); }
+.plan-box-failed { display: flex; flex-direction: column; gap: 8px; }
+.plan-body { display: flex; flex-direction: column; gap: 14px; }
+.plan-summary { margin: 0; line-height: 1.6; }
+.plan-frog { padding: 10px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--brand-orange) 12%, transparent); border: 1px solid color-mix(in srgb, var(--brand-orange) 40%, transparent); }
+.plan-section h3 { margin-bottom: 6px; }
+.plan-section ul { margin: 0; padding-left: 20px; color: var(--text-muted); }
+.plan-schedule { display: flex; flex-direction: column; gap: 4px; }
+.plan-slot { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: var(--radius-sm); border-left: 3px solid var(--border); }
+.plan-slot.is-frog { border-left-color: var(--brand-orange); background: color-mix(in srgb, var(--brand-orange) 6%, transparent); }
+.plan-time { font-size: 12.5px; color: var(--text-muted); min-width: 92px; padding-top: 2px; }
+.plan-slot-main { flex: 1; min-width: 0; }
+.plan-reason { font-size: 12.5px; }
+.plan-cols .plan-col { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px; }
+.plan-col h3 { margin-bottom: 6px; font-size: 14px; }
+.plan-item { padding: 3px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.plan-item .plan-reason { flex-basis: 100%; }
+.goal-st { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; }
+.st-on_track { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.st-at_risk { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+.st-stalled { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.plan-accepted { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--success); }
+.plan-regen { margin-top: 6px; }
+.plan-box-generating + .plan-body, .plan-body + .btn-row { margin-top: 4px; }
+.run-status.plan-generating { background: color-mix(in srgb, var(--ai-purple) 15%, transparent); color: var(--ai-purple); padding: 2px 9px; }
+.plan-ready { background: color-mix(in srgb, var(--ai-purple) 15%, transparent); color: var(--ai-purple); }
+.plan-accepted.run-status, .run-status.plan-accepted { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.plan-failed.run-status, .run-status.plan-failed { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.claude-check { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.check-ok { color: var(--success); font-size: 13px; }
+.assist-table tr.is-changed td { background: color-mix(in srgb, var(--ai-purple) 6%, transparent); }
+@media (max-width: 900px) { .plan-ask { flex-direction: column; } }

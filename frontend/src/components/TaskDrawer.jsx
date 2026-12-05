@@ -45,7 +45,7 @@ function toPayload(f) {
 }
 
 export default function TaskDrawer() {
-  const { drawer, closeDrawer, refresh, toast, confirm, openFrogMode, openTask, openDelegate, version } = useUI();
+  const { drawer, closeDrawer, refresh, toast, confirm, openFrogMode, openTask, openDelegate, openAssist, version } = useUI();
   const { t } = useI18n();
   const { settings } = useSettings();
   const timer = useTimer();
@@ -61,11 +61,18 @@ export default function TaskDrawer() {
     if (!drawer) { setForm(null); setTask(null); return; }
     api.get('/goals').then(setGoals).catch(() => {});
     if (drawer.id) {
-      api.get(`/tasks/${drawer.id}`).then((tk) => { setTask(tk); setForm((f) => (f && f._id === tk._id
-        // keep unsaved edits, but follow server-side status changes (timer, mark done) unless the user changed status
-        ? { ...f, ...(f.status === f._origStatus ? { status: tk.status } : {}), _origStatus: tk.status }
-        : toForm(tk))); })
-        .catch((err) => { toast(err.message, 'error'); closeDrawer(); });
+      api.get(`/tasks/${drawer.id}`).then((tk) => {
+        setTask(tk);
+        const fresh = toForm(tk);
+        setForm((f) => {
+          if (!f || f._id !== tk._id || !f._orig) return { ...fresh, _orig: fresh };
+          // keep fields the user is editing; take every untouched field from the server (timer, ✨ assist, mark done…)
+          const merged = { ...f };
+          for (const k of Object.keys(fresh)) if (k !== '_orig' && f[k] === f._orig[k]) merged[k] = fresh[k];
+          return { ...merged, _orig: fresh, _origStatus: fresh._origStatus };
+        });
+      })
+      .catch((err) => { toast(err.message, 'error'); closeDrawer(); });
     } else {
       setTask(null);
       setForm(toForm({ ...EMPTY, ...drawer.defaults }));
@@ -139,7 +146,7 @@ export default function TaskDrawer() {
               {timing ? `⏹ ${t('task.stopTimer')}` : `⏱ ${t('task.startTimer')}`}
             </button>
             <button type="button" className="btn btn-sm btn-ai" onClick={() => openDelegate(task)}>🤖 {t('task.delegate')}</button>
-            <button type="button" className="btn btn-sm btn-ai" disabled title={t('common.phaseSoon', { phase: 5 })}>{t('task.aiAssist')}</button>
+            <button type="button" className="btn btn-sm btn-ai" onClick={() => openAssist(task)}>{t('task.aiAssist')}</button>
           </div>
         )}
 

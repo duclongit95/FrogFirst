@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { startTicker } from './lib/pomodoro.js';
 import { startRunSync } from './lib/runs.js';
+import { startPlanScheduler } from './lib/aiplan.js';
 
 const PORT = Number(process.env.PORT || 4000);
 const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/frogfirst';
@@ -12,6 +13,7 @@ async function main() {
   console.log(`[db] connected ${MONGO_URL.replace(/\/\/[^@]*@/, '//***@')}`);
   startTicker(15000);
   startRunSync(5000);
+  startPlanScheduler(30000);
   const server = createApp().listen(PORT, () => console.log(`[api] listening on :${PORT} (TZ=${process.env.TZ})`));
 
   const shutdown = async (sig) => {

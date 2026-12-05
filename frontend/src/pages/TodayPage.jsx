@@ -1,5 +1,6 @@
 import PageHeader from '../components/PageHeader.jsx';
 import Quote from '../components/Quote.jsx';
+import AiPlanCard from '../components/AiPlanCard.jsx';
 import TaskRow from '../components/TaskRow.jsx';
 import QuickAdd from '../components/QuickAdd.jsx';
 import { AbcdeBadge } from '../components/Badges.jsx';
@@ -59,9 +60,7 @@ export default function TodayPage() {
     <>
       <PageHeader pageKey="today"><span className="muted" style={{ textTransform: 'capitalize' }}>{fmtDateLong(data.date, lang)}</span></PageHeader>
 
-      <div className="card card-ai placeholder-card" style={{ marginBottom: 16 }}>
-        <b>{t('today.claudeCard')}</b> <span className="faint">· {t('common.phaseSoon', { phase: 5 })}</span>
-      </div>
+      <AiPlanCard date={data.date} />
 
       <FrogHero data={data} />
 

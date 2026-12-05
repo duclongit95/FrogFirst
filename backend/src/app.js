@@ -9,6 +9,7 @@ import statsRoutes from './routes/stats.js';
 import dataRoutes from './routes/data.js';
 import pomodoroRoutes from './routes/pomodoro.js';
 import aiRoutes from './routes/ai.js';
+import aiPlanRoutes from './routes/aiplan.js';
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp() {
   app.use('/api/data', dataRoutes);
   app.use('/api/pomodoro', pomodoroRoutes);
   app.use('/api', aiRoutes);
+  app.use('/api', aiPlanRoutes);
 
   app.use('/api', notFoundMiddleware);
   app.use(errorMiddleware);
