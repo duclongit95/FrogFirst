@@ -155,6 +155,16 @@ export default {
     auto: 'Tự lập kế hoạch mỗi sáng', autoTime: 'Giờ tự lập kế hoạch', model: 'Model (để trống = mặc định)', modelPh: 'vd: sonnet, opus',
     checking: 'Đang hỏi Claude…', ok: '✓ Claude CLI hoạt động ({ms} ms): {out}', fail: '✗ Claude CLI lỗi ({ms} ms)',
   },
+  week: { allDay: 'Cả ngày', unscheduled: 'Chưa xếp lịch', hint: 'Kéo việc vào lịch. Kéo khối để dời, kéo lên hàng "Cả ngày" để bỏ giờ, kéo về đây để bỏ khỏi lịch.' },
+  evening: {
+    title: 'Ngày mai đã sẵn sàng chưa?', noTasks: 'Ngày mai chưa có việc nào trong kế hoạch. Dành 10 phút lập kế hoạch tối nay nhé.',
+    noFrog: 'Ngày mai chưa chọn con ếch. Hãy chọn việc quan trọng nhất để làm đầu tiên.', plan: 'Lập kế hoạch ngày mai', later: 'Để sau',
+    enabled: 'Bật nhắc buổi tối', time: 'Giờ nhắc',
+  },
+  keys: {
+    title: 'Phím tắt', newTask: 'Việc mới', frog: 'Frog Mode cho con ếch hôm nay', help: 'Bảng trợ giúp này', esc: 'Đóng hộp thoại',
+    note: 'Phím tắt không hoạt động khi đang gõ chữ hoặc khi đang mở hộp thoại.',
+  },
   quotes: [
     'Hãy ăn con ếch đó!',
     'Nếu phải ăn hai con ếch, hãy ăn con xấu xí nhất trước.',

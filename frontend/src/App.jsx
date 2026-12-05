@@ -1,6 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar.jsx';
-import Placeholder from './components/Placeholder.jsx';
 import TaskDrawer from './components/TaskDrawer.jsx';
 import FrogMode from './components/FrogMode.jsx';
 import TimerBar from './components/TimerBar.jsx';
@@ -15,17 +14,23 @@ import ReportsPage from './pages/ReportsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import PomodoroPage from './pages/PomodoroPage.jsx';
 import AiHubPage from './pages/AiHubPage.jsx';
+import WeekPage from './pages/WeekPage.jsx';
 import DelegateDialog from './components/DelegateDialog.jsx';
 import RunViewer from './components/RunViewer.jsx';
 import AssistModal from './components/AssistModal.jsx';
 import { useUI } from './lib/ui.jsx';
+import { useShortcuts } from './lib/shortcuts.jsx';
+import EveningReminder from './components/EveningReminder.jsx';
+import ShortcutHelp from './components/ShortcutHelp.jsx';
 
 export default function App() {
   const { newTask } = useUI();
+  const { help, closeHelp } = useShortcuts();
   return (
     <div className="layout">
       <Sidebar onNewTask={() => newTask()} />
       <main className="main">
+        <EveningReminder />
         <Routes>
           <Route path="/" element={<TodayPage />} />
           <Route path="/tasks" element={<TasksPage />} />
@@ -35,7 +40,7 @@ export default function App() {
           <Route path="/planning" element={<PlanningPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/week" element={<Placeholder pageKey="week" phase={6} />} />
+          <Route path="/week" element={<WeekPage />} />
           <Route path="/pomodoro" element={<PomodoroPage />} />
           <Route path="/ai" element={<AiHubPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -48,6 +53,7 @@ export default function App() {
       <RunViewer />
       <AssistModal />
       <ConfirmDialog />
+      {help && <ShortcutHelp onClose={closeHelp} />}
       <Toasts />
     </div>
   );

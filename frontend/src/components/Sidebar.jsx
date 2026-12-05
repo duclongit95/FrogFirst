@@ -28,6 +28,7 @@ export default function Sidebar({ onNewTask }) {
         <div className="row">
           <button type="button" className={`btn-ghost-dark ${lang === 'vi' ? 'on' : ''}`} onClick={() => setLang('vi')}>VI</button>
           <button type="button" className={`btn-ghost-dark ${lang === 'en' ? 'on' : ''}`} onClick={() => setLang('en')}>EN</button>
+          <button type="button" className="btn-ghost-dark" title={t('keys.title')} onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>?</button>
           <button type="button" className="btn-ghost-dark" onClick={toggle} title={t('common.theme')}>
             {resolved === 'dark' ? '☀️' : '🌙'}
           </button>

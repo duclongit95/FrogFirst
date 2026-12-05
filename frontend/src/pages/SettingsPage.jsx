@@ -178,6 +178,28 @@ function ClaudeSettings() {
   );
 }
 
+function EveningSettings() {
+  const { t } = useI18n();
+  const { settings, update } = useSettings();
+  const { toast } = useUI();
+  const [f, setF] = useState(null);
+  useEffect(() => { if (settings && !f) setF(settings); }, [settings, f]);
+  if (!f) return null;
+  const save = async () => {
+    try { await update({ eveningReminder: !!f.eveningReminder, eveningReminderTime: f.eveningReminderTime }); toast(t('common.saved'), 'success'); } catch (e) { toast(e.message, 'error'); }
+  };
+  return (
+    <section className="card settings-card">
+      <h2>🌙 {t('settings.evening')}</h2>
+      <label className="check-line" style={{ marginTop: 0 }}><input type="checkbox" className="check" checked={!!f.eveningReminder} onChange={(e) => setF((x) => ({ ...x, eveningReminder: e.target.checked }))} /> {t('evening.enabled')}</label>
+      <div className="grid grid-2" style={{ marginTop: 10 }}>
+        <label className="field"><span>{t('evening.time')}</span><input className="input" type="time" value={f.eveningReminderTime} onChange={(e) => setF((x) => ({ ...x, eveningReminderTime: e.target.value }))} /></label>
+      </div>
+      <div className="btn-row"><button type="button" className="btn btn-primary" onClick={save}>{t('common.save')}</button></div>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { t } = useI18n();
   return (
@@ -187,10 +209,8 @@ export default function SettingsPage() {
         <GeneralSettings />
         <ClaudeSettings />
         <PomodoroSettings />
+        <EveningSettings />
         <DataSettings />
-        {[['evening', 6]].map(([k, p]) => (
-          <section key={k} className="card settings-card placeholder-card"><h2>{t(`settings.${k}`)}</h2><p className="faint">{t('common.phaseSoon', { phase: p })}</p></section>
-        ))}
       </div>
     </>
   );

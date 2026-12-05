@@ -155,6 +155,16 @@ export default {
     auto: 'Plan automatically every morning', autoTime: 'Auto-plan time', model: 'Model (empty = default)', modelPh: 'e.g. sonnet, opus',
     checking: 'Asking Claude…', ok: '✓ Claude CLI works ({ms} ms): {out}', fail: '✗ Claude CLI failed ({ms} ms)',
   },
+  week: { allDay: 'All day', unscheduled: 'Unscheduled', hint: 'Drag tasks onto the calendar. Drag a block to move it, onto "All day" to drop the time, back here to unschedule.' },
+  evening: {
+    title: 'Is tomorrow ready?', noTasks: 'Nothing is planned for tomorrow yet. Spend 10 minutes planning tonight.',
+    noFrog: "Tomorrow's frog is not chosen yet. Pick the most important task to do first.", plan: "Plan tomorrow", later: 'Later',
+    enabled: 'Enable the evening reminder', time: 'Reminder time',
+  },
+  keys: {
+    title: 'Keyboard shortcuts', newTask: 'New task', frog: "Frog Mode for today's frog", help: 'This help', esc: 'Close dialogs',
+    note: 'Shortcuts are disabled while typing or while a dialog is open.',
+  },
   quotes: [
     'Eat that frog!',
     'If you have to eat two frogs, eat the ugliest one first.',
