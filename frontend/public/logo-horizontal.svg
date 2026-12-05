@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 512" role="img" aria-label="FrogFirst">
+  <g>
+    <rect width="512" height="512" rx="112" fill="#1F2A37"/>
+    <path d="M 86 300 A 170 170 0 0 1 426 300" fill="none" stroke="#F59E0B" stroke-width="20" stroke-linecap="round" stroke-dasharray="0 38.5"/>
+    <circle cx="180" cy="236" r="62" fill="#3FA34D"/>
+    <circle cx="332" cy="236" r="62" fill="#3FA34D"/>
+    <ellipse cx="256" cy="336" rx="160" ry="108" fill="#3FA34D"/>
+    <circle cx="180" cy="232" r="40" fill="#FFFFFF"/>
+    <circle cx="332" cy="232" r="40" fill="#FFFFFF"/>
+    <circle cx="188" cy="236" r="17" fill="#1F2A37"/>
+    <circle cx="340" cy="236" r="17" fill="#1F2A37"/>
+    <polyline points="200,344 242,386 318,306" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="572" y="300" font-family="'Be Vietnam Pro', system-ui, -apple-system, sans-serif" font-size="200" font-weight="800" font-style="normal" letter-spacing="-4">
+    <tspan fill="#3FA34D">Frog</tspan><tspan fill="#F59E0B">First</tspan>
+  </text>
+  <text x="578" y="400" font-family="'Be Vietnam Pro', system-ui, -apple-system, sans-serif" font-size="40" font-weight="600" font-style="normal" letter-spacing="4" fill="#94A3B8">EAT THAT FROG · 80/20 · EISENHOWER</text>
+</svg>

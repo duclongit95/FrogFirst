@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+logs/
+host-bridge/roots.json
+host-bridge/.plans/
+.plans/
+.frogfirst/
+.DS_Store
+*.log
