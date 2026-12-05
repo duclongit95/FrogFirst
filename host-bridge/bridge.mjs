@@ -139,7 +139,7 @@ async function scanAgents() {
       helpCache.set(p, help);
     }
     if (def.id === 'claude') a.note = 'Runs `claude -p`. Also powers the daily plan and ✨ suggestions.';
-    if (def.id === 'agy') a.note = 'Runs `agy -p` in the working folder (read-only: --mode plan). The task is written to .frogfirst/tasks/<run>.md.';
+    if (def.id === 'agy') a.note = 'Runs `agy -p` in the working folder (write runs: --dangerously-skip-permissions --sandbox). The task is written to .frogfirst/tasks/<run>.md.';
     agents.push(a);
   }
   for (const def of APP_DEFS) {
