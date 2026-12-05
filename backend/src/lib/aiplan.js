@@ -22,7 +22,7 @@ async function gather(date) {
   return { tasks, goals, settings, doneRecent, yesterdayFrog };
 }
 
-export async function createPlan({ date = ymd(), note = '', trigger = 'manual', feedback = '', basedOn = null }) {
+export async function createPlan({ date = ymd(), note = '', trigger = 'manual', feedback = '', basedOn = null, agent = 'claude' }) {
   if (await AIPlan.exists({ date, status: 'generating' })) {
     throw new AppError(409, 'plan_running', 'A plan for this day is already being generated');
   }
@@ -35,13 +35,13 @@ export async function createPlan({ date = ymd(), note = '', trigger = 'manual', 
   // id first: the bridge run uses the plan id, so polling can never 404 because of a race
   const id = new mongoose.Types.ObjectId();
   const plan = await AIPlan.create({
-    _id: id, date, version: (last?.version || 0) + 1, status: 'generating', trigger, feedback, note: note || basedOn?.note || '',
+    _id: id, date, version: (last?.version || 0) + 1, status: 'generating', trigger, agent, feedback, note: note || basedOn?.note || '',
     basedOn: basedOn?._id || null, bridgeRunId: String(id), prompt,
     keys: { taskById: ctx.taskById, goalById: ctx.goalById, taskKeyById: ctx.taskKeyById, goalKeyById: ctx.goalKeyById },
     startedAt: new Date(),
   });
   try {
-    await startClaude(id, prompt, { model: settings.aiPlanModel });
+    await startClaude(id, prompt, { model: settings.aiPlanModel, agent });
   } catch (err) {
     plan.status = 'failed';
     plan.error = err.message;
@@ -82,11 +82,11 @@ export async function syncPlan(plan) {
       plan.error = '';
     } catch (err) {
       plan.status = 'failed';
-      plan.error = `Could not read Claude's answer as a plan: ${err.message}`;
+      plan.error = `Could not read the AI's answer as a plan: ${err.message}`;
     }
   } else {
     plan.status = run.status === 'cancelled' ? 'cancelled' : 'failed';
-    plan.error = run.error || 'Claude run failed';
+    plan.error = run.error || 'AI run failed';
     plan.hint = run.hint || '';
   }
   plan.markModified('plan');

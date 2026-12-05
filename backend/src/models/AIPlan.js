@@ -5,6 +5,7 @@ const AIPlanSchema = new mongoose.Schema({
   version: { type: Number, default: 1 },
   status: { type: String, enum: ['generating', 'ready', 'failed', 'accepted', 'superseded', 'cancelled'], default: 'generating' },
   trigger: { type: String, enum: ['manual', 'auto', 'regenerate'], default: 'manual' },
+  agent: { type: String, enum: ['claude', 'agy'], default: 'claude' },
   feedback: { type: String, default: '' },
   note: { type: String, default: '' },
   basedOn: { type: mongoose.Schema.Types.ObjectId, ref: 'AIPlan', default: null },

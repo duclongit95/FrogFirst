@@ -233,7 +233,7 @@ export function buildAssistPrompt({ task, goal = null, steps = [], settings = {}
     '- consequence: one sentence – what happens if it is not done.',
     `- steps: 3–8 concrete next actions, each about one pomodoro (${data.pomodoroMin} min), each starting with a verb. Do not repeat existing steps.`,
     `- reasoning: 1–3 sentences. Write consequence, steps and reasoning in ${LANG[language] || LANG.vi}.`,
-    'Do not read or change any files. Reply with ONLY this JSON:',
+    'Do not read or change any other files and do not run commands. Reply with ONLY this JSON (no prose before or after):',
     '{ "abcde": "A", "impact": 8, "effort": 5, "estimateMin": 120, "consequence": "", "steps": [""], "reasoning": "" }',
     '',
     '```json',

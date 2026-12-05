@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { useLoad, useInterval, useNow } from '../lib/hooks.js';
 import { AbcdeBadge } from './Badges.jsx';
 import ClaudeCheck from './ClaudeCheck.jsx';
+import AiButtons, { AiChip, aiName } from './AiButtons.jsx';
 import { fmtClock, fmtMin } from '../lib/format.js';
 import { useSettings } from '../lib/settings.jsx';
 
@@ -13,14 +14,14 @@ function Ask({ date, onCreated, defaultNote = '' }) {
   const { toast } = useUI();
   const [note, setNote] = useState(defaultNote);
   const [busy, setBusy] = useState(false);
-  const ask = async () => {
+  const ask = async (agent) => {
     setBusy(true);
-    try { onCreated(await api.post('/ai-plan', { date, note })); } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); }
+    try { onCreated(await api.post('/ai-plan', { date, note, agent })); } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); }
   };
   return (
     <div className="plan-ask">
       <textarea className="textarea" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('plan.notePh')} />
-      <button type="button" className="btn btn-ai-solid" disabled={busy} onClick={ask}>{t('plan.ask')}</button>
+      <AiButtons labelKey="plan.ask" onRun={ask} disabled={busy} className="ai-buttons-col" />
     </div>
   );
 }
@@ -120,8 +121,8 @@ function ReadyPlan({ doc, onChange }) {
       toast(t('plan.applied', { n: r.created }), 'success'); onChange(r.plan); refresh();
     } catch (err) { toast(err.message, 'error'); }
   };
-  const regenerate = async () => {
-    try { onChange(await api.post(`/ai-plan/${doc._id}/regenerate`, { feedback })); setRegen(false); setFeedback(''); } catch (err) { toast(err.message, 'error'); }
+  const regenerate = async (agent) => {
+    try { onChange(await api.post(`/ai-plan/${doc._id}/regenerate`, { feedback, agent })); setRegen(false); setFeedback(''); } catch (err) { toast(err.message, 'error'); }
   };
   if (doc.status === 'accepted' && !open) {
     return (
@@ -141,7 +142,7 @@ function ReadyPlan({ doc, onChange }) {
         <div className="plan-regen">
           <textarea className="textarea" rows={2} autoFocus value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('plan.feedbackPh')} />
           <div className="btn-row" style={{ marginTop: 6 }}>
-            <button type="button" className="btn btn-ai-solid" onClick={regenerate}>{t('plan.send')}</button>
+            <AiButtons labelKey="plan.send" onRun={regenerate} />
             <button type="button" className="btn" onClick={() => setRegen(false)}>{t('common.cancel')}</button>
           </div>
         </div>
@@ -176,6 +177,7 @@ export default function AiPlanCard({ date }) {
       <div className="section-head">
         <h2>{t('plan.title')}</h2>
         {doc && <span className={`run-status plan-${doc.status}`}>{t(`plan.st.${doc.status}`)}</span>}
+        {doc && <AiChip agent={doc.agent} />}
         {data?.versions?.length > 1 && (
           <select className="select" style={{ marginLeft: 'auto', width: 'auto' }} value={doc?._id} onChange={(e) => switchVersion(e.target.value)}>
             {data.versions.map((v) => <option key={v._id} value={v._id}>{t('plan.version', { v: v.version })} · {t(`plan.st.${v.status}`)}</option>)}
@@ -189,7 +191,7 @@ export default function AiPlanCard({ date }) {
       {generating && (
         <div className="plan-box-generating">
           <span className="spinner" />
-          <span>{t('plan.generating', { s: fmtClock((now - new Date(doc.startedAt || doc.createdAt).getTime()) / 1000) })}</span>
+          <span>{t('plan.generating', { ai: aiName(t, doc.agent), s: fmtClock((now - new Date(doc.startedAt || doc.createdAt).getTime()) / 1000) })}</span>
           <button type="button" className="btn btn-sm" onClick={cancel}>{t('plan.cancel')}</button>
         </div>
       )}
@@ -201,7 +203,7 @@ export default function AiPlanCard({ date }) {
           <div className="btn-row">
             <button type="button" className="btn btn-sm" onClick={showRaw ? () => setShowRaw(null) : loadRaw}>{showRaw ? '▾' : '▸'} {t('plan.showRaw')}</button>
             <ClaudeCheck small />
-            <button type="button" className="btn btn-sm btn-ai-solid" onClick={async () => { try { setDoc(await api.post('/ai-plan', { date, note: doc.note })); } catch (err) { toast(err.message, 'error'); } }}>{t('plan.retry')}</button>
+            <AiButtons labelKey="plan.retry" size="btn-sm" onRun={async (agent) => { try { setDoc(await api.post('/ai-plan', { date, note: doc.note, agent })); } catch (err) { toast(err.message, 'error'); } }} />
           </div>
           {showRaw && <pre className="run-log">{showRaw.raw || '(empty)'}</pre>}
         </div>

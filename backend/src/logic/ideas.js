@@ -52,7 +52,7 @@ export function buildIdeasPrompt({ profile = '', keyAreas = [], goals = [], done
     '- Do not repeat or lightly reword anything in alreadySuggested_doNotRepeat, and do not duplicate my current goals.',
     '- firstSteps: 3–5 concrete next actions, each starting with a verb, small enough for 1–2 pomodoros.',
     `- Write all text in ${LANG[language] || LANG.vi}. Be concise and honest about risks.`,
-    '- Do not read or change any files. Reply with ONLY this JSON:',
+    '- Do not read or change any other files and do not run commands. Reply with ONLY this JSON (no prose before or after):',
     IDEA_SCHEMA,
     '',
     '```json',

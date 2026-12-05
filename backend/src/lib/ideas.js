@@ -10,7 +10,7 @@ import { AppError, badRequest } from './errors.js';
 const GRACE_MS = 15000;
 const STALE_MS = 65 * 60_000;
 
-export async function startIdeas({ focus = '', count = 5 } = {}) {
+export async function startIdeas({ focus = '', count = 5, agent = 'claude' } = {}) {
   if (await IdeaRun.exists({ status: 'generating' })) throw new AppError(409, 'ideas_running', 'Claude is already looking for ideas');
   const settings = await getSettings();
   const since = new Date(Date.now() - 60 * 24 * 3600_000);
@@ -25,9 +25,9 @@ export async function startIdeas({ focus = '', count = 5 } = {}) {
     avoid, focus, count, language: settings.language,
   });
   const id = new mongoose.Types.ObjectId();
-  const run = await IdeaRun.create({ _id: id, focus, count, avoid, bridgeRunId: String(id), startedAt: new Date() });
+  const run = await IdeaRun.create({ _id: id, focus, count, agent, avoid, bridgeRunId: String(id), startedAt: new Date() });
   try {
-    await startClaude(id, prompt, { model: settings.aiPlanModel });
+    await startClaude(id, prompt, { model: settings.aiPlanModel, agent });
   } catch (err) {
     run.status = 'failed'; run.error = err.message; run.finishedAt = new Date();
     await run.save();
@@ -57,16 +57,16 @@ export async function syncIdeaRun(run) {
     try {
       const ideas = normalizeIdeas(extractJson(run.raw), { max: run.count || 8, avoid: run.avoid });
       if (!ideas.length) throw new Error('no usable ideas in the answer');
-      await Idea.insertMany(ideas.map((i) => ({ ...i, batch: run._id })));
+      await Idea.insertMany(ideas.map((i) => ({ ...i, batch: run._id, agent: run.agent })));
       run.ideas = ideas.length;
       run.status = 'ready';
     } catch (err) {
       run.status = 'failed';
-      run.error = `Could not read Claude's ideas: ${err.message}`;
+      run.error = `Could not read the AI's ideas: ${err.message}`;
     }
   } else {
     run.status = r.status === 'cancelled' ? 'cancelled' : 'failed';
-    run.error = r.error || 'Claude run failed';
+    run.error = r.error || 'AI run failed';
     run.hint = r.hint || '';
   }
   await run.save();

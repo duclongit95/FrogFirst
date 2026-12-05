@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Idea, IdeaRun } from '../models/index.js';
 import { ah, badRequest, notFound } from '../lib/errors.js';
 import { startIdeas, syncIdeaRun, cancelIdeaRun, convertIdea } from '../lib/ideas.js';
+import { checkAgent } from '../lib/claude.js';
 
 const r = Router();
 const RUN_FIELDS = '-raw -avoid';
@@ -31,7 +32,7 @@ r.get('/runs/:id/raw', ah(async (req, res) => {
 }));
 
 r.post('/generate', ah(async (req, res) => {
-  const run = await startIdeas({ focus: String(req.body?.focus || ''), count: Number(req.body?.count) || 5 });
+  const run = await startIdeas({ focus: String(req.body?.focus || ''), count: Number(req.body?.count) || 5, agent: checkAgent(req.body?.agent) });
   res.status(201).json(await IdeaRun.findById(run._id, RUN_FIELDS).lean());
 }));
 

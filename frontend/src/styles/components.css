@@ -342,3 +342,15 @@ input[type="range"] { accent-color: var(--brand-orange); }
 .nothing-left { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--brand-orange) 16%, var(--surface)), var(--surface) 65%); border-color: color-mix(in srgb, var(--brand-orange) 45%, var(--border)); }
 @media (max-width: 1000px) { .ideas-layout { grid-template-columns: 1fr; } .idea-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Claude / Antigravity button pairs ---------- */
+.ai-buttons { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ai-buttons-col { flex-direction: column; align-items: stretch; }
+.ai-buttons-left { margin-right: auto; }
+.ideas-ai-buttons { margin-top: 10px; }
+.btn-agy-solid { background: #0EA5E9; border-color: #0EA5E9; color: #fff; }
+.btn-agy-solid:hover:not(:disabled) { background: #0284C7; }
+.btn-agy { border-color: #0EA5E9; color: #0EA5E9; }
+.btn-agy:not(:disabled):hover { background: color-mix(in srgb, #0EA5E9 12%, var(--surface)); }
+.ai-chip.ai-claude { color: var(--ai-purple); border-color: color-mix(in srgb, var(--ai-purple) 50%, transparent); }
+.ai-chip.ai-agy { color: #0EA5E9; border-color: color-mix(in srgb, #0EA5E9 50%, transparent); }

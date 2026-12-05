@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../components/PageHeader.jsx';
 import ClaudeCheck from '../components/ClaudeCheck.jsx';
+import AiButtons, { AiChip, aiName } from '../components/AiButtons.jsx';
 import { api } from '../lib/api.js';
 import { useLoad, useInterval, useNow } from '../lib/hooks.js';
 import { useUI } from '../lib/ui.jsx';
@@ -42,6 +43,7 @@ function IdeaCard({ idea, onChange }) {
     <article className={`card idea-card pot-${idea.potential} is-${idea.status}`}>
       <div className="idea-top">
         <h3>{idea.title}</h3>
+        <AiChip agent={idea.agent} />
         <span className={`chip pot-chip pot-${idea.potential}`}>{t(`ideas.potential.${idea.potential}`)}</span>
       </div>
       <div className="idea-meta">
@@ -96,9 +98,9 @@ export default function IdeasPage() {
     if (r) { setRun(r); if (r.status !== 'generating') { setTab('new'); reloadAll(); } }
   }, generating ? 3000 : null);
 
-  const ask = async () => {
+  const ask = async (agent) => {
     setRaw(null);
-    try { setRun(await api.post('/ideas/generate', { focus, count })); } catch (e) { toast(e.message, 'error'); }
+    try { setRun(await api.post('/ideas/generate', { focus, count, agent })); } catch (e) { toast(e.message, 'error'); }
   };
   const cancel = async () => { try { setRun(await api.post(`/ideas/runs/${run._id}/cancel`)); } catch (e) { toast(e.message, 'error'); } };
   const showRaw = async () => { try { setRaw((await api.get(`/ideas/runs/${run._id}/raw`)).raw || '(empty)'); } catch (e) { toast(e.message, 'error'); } };
@@ -115,11 +117,11 @@ export default function IdeasPage() {
               <select className="select" style={{ width: 70 }} value={count} onChange={(e) => setCount(Number(e.target.value))} disabled={generating}>
                 {[3, 4, 5, 6, 8].map((n) => <option key={n}>{n}</option>)}
               </select></label>
-            <button type="button" className="btn btn-ai-solid" disabled={generating} onClick={ask}>{t('ideas.ask')}</button>
           </div>
+          <AiButtons labelKey="ideas.ask" onRun={ask} disabled={generating} className="ideas-ai-buttons" />
           {generating && (
             <div className="plan-box-generating"><span className="spinner" />
-              {t('ideas.generating', { s: fmtClock((now - new Date(run.startedAt || run.createdAt).getTime()) / 1000) })}
+              {t('ideas.generating', { ai: aiName(t, run.agent), s: fmtClock((now - new Date(run.startedAt || run.createdAt).getTime()) / 1000) })}
               <button type="button" className="btn btn-sm" onClick={cancel}>{t('ideas.cancel')}</button></div>
           )}
           {run?.status === 'failed' && (
@@ -129,7 +131,7 @@ export default function IdeasPage() {
               <div className="btn-row">
                 <button type="button" className="btn btn-sm" onClick={raw ? () => setRaw(null) : showRaw}>{raw ? '▾' : '▸'} {t('ideas.showRaw')}</button>
                 <ClaudeCheck small />
-                <button type="button" className="btn btn-sm btn-ai-solid" onClick={ask}>{t('ideas.retry')}</button>
+                <AiButtons labelKey="ideas.retry" size="btn-sm" onRun={ask} />
               </div>
               {raw && <pre className="run-log">{raw}</pre>}
             </div>

@@ -8,6 +8,7 @@ import { useSettings } from '../lib/settings.jsx';
 import { fmtClock, fmtMin } from '../lib/format.js';
 import { AbcdeBadge } from './Badges.jsx';
 import ClaudeCheck from './ClaudeCheck.jsx';
+import AiButtons, { AiChip, aiName } from './AiButtons.jsx';
 
 const FIELDS = ['abcde', 'impact', 'effort', 'estimateMin', 'consequence'];
 
@@ -19,15 +20,17 @@ export default function AssistModal() {
   const [sel, setSel] = useState({});
   const [steps, setSteps] = useState({});
   const [startedAt, setStartedAt] = useState(Date.now());
+  const [agent, setAgent] = useState('claude');
   const pollRef = useRef(null);
   const now = useNow(1000);
 
   const stop = () => { clearInterval(pollRef.current); pollRef.current = null; };
-  const ask = async () => {
+  const ask = async (ai = agent) => {
     stop();
+    setAgent(ai);
     setState({ status: 'starting' }); setStartedAt(Date.now());
     try {
-      const { runId } = await api.post(`/tasks/${task._id}/ai-assist`);
+      const { runId } = await api.post(`/tasks/${task._id}/ai-assist`, { agent: ai });
       pollRef.current = setInterval(async () => {
         try {
           const r = await api.get(`/ai-assist/${runId}`);
@@ -45,7 +48,7 @@ export default function AssistModal() {
     } catch (err) { setState({ status: 'failed', error: err.message }); }
   };
 
-  useEffect(() => { if (task) ask(); return stop; }, [task?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (task) ask(task.__agent || 'claude'); return stop; }, [task?._id, task?.__agent]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!task) return null;
 
   const apply = async () => {
@@ -70,16 +73,17 @@ export default function AssistModal() {
 
   return (
     <Modal title={t('assist.title')} onClose={() => { stop(); closeAssist(); }} width={760}>
-      <p className="muted" style={{ marginTop: -4 }}><b>{task.title}</b></p>
+      <p className="muted" style={{ marginTop: -4 }}><b>{task.title}</b> <AiChip agent={agent} /></p>
       {(!state || state.status === 'starting' || state.status === 'running') && (
-        <div className="plan-box-generating"><span className="spinner" /> {t('assist.thinking', { s: fmtClock((now - startedAt) / 1000) })}</div>
+        <div className="plan-box-generating"><span className="spinner" /> {t('assist.thinking', { ai: aiName(t, agent), s: fmtClock((now - startedAt) / 1000) })}</div>
       )}
       {state?.status === 'failed' && (
         <div className="plan-box-failed">
           <b>{t('assist.failed')}</b>
           <pre className="run-error">{state.error}{state.hint ? `\n\n${state.hint}` : ''}</pre>
           {state.output && <pre className="run-log">{state.output}</pre>}
-          <div className="btn-row"><ClaudeCheck small /><button type="button" className="btn btn-sm btn-ai-solid" onClick={ask}>{t('assist.askAgain')}</button></div>
+          <div className="btn-row"><AiButtons labelKey="assist.askAgain" size="btn-sm" onRun={ask} /></div>
+          <ClaudeCheck small />
         </div>
       )}
       {state?.status === 'ready' && (
@@ -111,7 +115,7 @@ export default function AssistModal() {
           )}
           {state.suggestion.reasoning && <p className="muted"><b>{t('assist.reasoning')}:</b> {state.suggestion.reasoning}</p>}
           <div className="modal-actions">
-            <button type="button" className="btn" onClick={ask}>{t('assist.askAgain')}</button>
+            <AiButtons labelKey="assist.askAgain" primary={false} onRun={ask} className="ai-buttons-left" />
             <button type="button" className="btn btn-primary" onClick={apply}>{t('assist.applySel')}</button>
           </div>
         </>

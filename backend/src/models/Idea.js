@@ -16,6 +16,7 @@ const IdeaSchema = new mongoose.Schema({
   status: { type: String, enum: ['new', 'saved', 'dismissed', 'converted'], default: 'new' },
   goal: { type: mongoose.Schema.Types.ObjectId, ref: 'Goal', default: null },
   batch: { type: mongoose.Schema.Types.ObjectId, ref: 'IdeaRun', default: null },
+  agent: { type: String, default: 'claude' },
 }, { timestamps: true });
 
 IdeaSchema.index({ status: 1, createdAt: -1 });

@@ -24,7 +24,7 @@ export function UIProvider({ children }) {
   const closeDelegate = useCallback(() => setDelegateTask(null), []);
   const openRun = useCallback((id) => setRunId(id), []);
   const closeRun = useCallback(() => setRunId(null), []);
-  const openAssist = useCallback((task) => setAssistTask(task), []);
+  const openAssist = useCallback((task, agent = 'claude') => setAssistTask({ ...task, __agent: agent }), []);
   const closeAssist = useCallback(() => setAssistTask(null), []);
 
   const toast = useCallback((message, kind = 'info') => {

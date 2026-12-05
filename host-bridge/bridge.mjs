@@ -417,7 +417,7 @@ async function createRun(body) {
 
   let cwd;
   if (purpose === 'plan') {
-    if (agent.id !== 'claude') throw new HttpError(400, 'bad_request', 'Planning runs use Claude Code only');
+    if (!['claude', 'agy'].includes(agent.id)) throw new HttpError(400, 'bad_request', 'Planning runs use Claude Code or Antigravity CLI');
     fs.mkdirSync(PLANS_DIR, { recursive: true });
     cwd = PLANS_DIR;
   } else {

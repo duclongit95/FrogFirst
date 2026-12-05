@@ -9,6 +9,7 @@ import { ABCDE, QUADRANTS } from '../lib/tasks.js';
 import { fromDateInput, toDateInput, ymd, idOf } from '../lib/format.js';
 import { AbcdeBadge } from './Badges.jsx';
 import AiHistory from './AiHistory.jsx';
+import AiButtons from './AiButtons.jsx';
 
 const EMPTY = {
   title: '', description: '', goal: '', keyArea: '', abcde: null, abcdeRank: '', consequence: '', impact: 5, effort: 5,
@@ -146,7 +147,7 @@ export default function TaskDrawer() {
               {timing ? `⏹ ${t('task.stopTimer')}` : `⏱ ${t('task.startTimer')}`}
             </button>
             <button type="button" className="btn btn-sm btn-ai" onClick={() => openDelegate(task)}>🤖 {t('task.delegate')}</button>
-            <button type="button" className="btn btn-sm btn-ai" onClick={() => openAssist(task)}>{t('task.aiAssist')}</button>
+            <AiButtons labelKey="task.aiAssist" size="btn-sm" primary={false} onRun={(agent) => openAssist(task, agent)} />
           </div>
         )}
 

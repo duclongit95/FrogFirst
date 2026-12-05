@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 const IdeaRunSchema = new mongoose.Schema({
   status: { type: String, enum: ['generating', 'ready', 'failed', 'cancelled'], default: 'generating' },
   focus: { type: String, default: '' },
+  agent: { type: String, enum: ['claude', 'agy'], default: 'claude' },
   count: { type: Number, default: 5 },
   avoid: { type: [String], default: [] },
   bridgeRunId: { type: String, default: null },
