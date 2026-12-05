@@ -4,6 +4,7 @@ import { useUI } from '../lib/ui.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { useSettings } from '../lib/settings.jsx';
 import { useTimer } from '../lib/timer.jsx';
+import { usePomodoro } from '../lib/pomodoro.jsx';
 import { ABCDE, QUADRANTS } from '../lib/tasks.js';
 import { fromDateInput, toDateInput, ymd, idOf } from '../lib/format.js';
 import { AbcdeBadge } from './Badges.jsx';
@@ -47,6 +48,7 @@ export default function TaskDrawer() {
   const { t } = useI18n();
   const { settings } = useSettings();
   const timer = useTimer();
+  const pomo = usePomodoro();
   const [form, setForm] = useState(null);
   const [task, setTask] = useState(null);
   const [goals, setGoals] = useState([]);
@@ -131,7 +133,7 @@ export default function TaskDrawer() {
               🐸 {isFrog ? t('task.unsetFrog') : t('task.setFrog')}
             </button>
             <button type="button" className="btn btn-sm" onClick={() => { closeDrawer(); openFrogMode(task._id); }}>🎯 {t('task.frogMode')}</button>
-            <button type="button" className="btn btn-sm" disabled title={t('common.phaseSoon', { phase: 3 })}>🍅 {t('task.pomodoro')}</button>
+            <button type="button" className="btn btn-sm" onClick={() => pomo.start(task._id)}>🍅 {t('task.pomodoro')}</button>
             <button type="button" className="btn btn-sm" onClick={() => (timing ? timer.stop() : timer.start(task._id))}>
               {timing ? `⏹ ${t('task.stopTimer')}` : `⏱ ${t('task.startTimer')}`}
             </button>

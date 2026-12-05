@@ -7,6 +7,8 @@ import { useTimer } from '../lib/timer.jsx';
 import { useNow } from '../lib/hooks.js';
 import { fmtClock } from '../lib/format.js';
 import Ring from './Ring.jsx';
+import PomodoroPanel from './PomodoroPanel.jsx';
+import { usePomodoro } from '../lib/pomodoro.jsx';
 import { AbcdeBadge } from './Badges.jsx';
 
 /**
@@ -18,6 +20,7 @@ export default function FrogMode() {
   const { t } = useI18n();
   const { settings } = useSettings();
   const timer = useTimer();
+  const pomo = usePomodoro();
   const [task, setTask] = useState(null);
   const [mode, setMode] = useState('deep');
   const [elapsedBefore, setElapsedBefore] = useState(0); // seconds accumulated before the current run
@@ -31,6 +34,7 @@ export default function FrogMode() {
 
   useEffect(() => {
     if (!frogTask) { setTask(null); setElapsedBefore(0); setRunStart(null); notified.current = false; return; }
+    if (pomo?.state?.phase !== 'idle' && pomo?.state?.task?._id === frogTask) setMode('pomodoro');
     api.get(`/tasks/${frogTask}`).then(setTask).catch((err) => { toast(err.message, 'error'); closeFrogMode(); });
   }, [frogTask, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -69,7 +73,7 @@ export default function FrogMode() {
   const done = async () => {
     try {
       await api.patch(`/tasks/${task._id}`, { status: 'done' }); // backend also stops the timer for this task
-      await timer.sync();
+      await Promise.all([timer.sync(), pomo.sync()]);
       refresh();
       toast(t('today.frogDone'), 'success');
       closeFrogMode();
@@ -111,7 +115,10 @@ export default function FrogMode() {
             </div>
           </>
         ) : (
-          <div className="frog-soon">🍅 {t('common.phaseSoon', { phase: 3 })}</div>
+          <>
+            <PomodoroPanel taskId={task._id} dark />
+            <div className="frog-buttons"><button type="button" className="btn btn-lg btn-primary" onClick={done}>✓ {t('frog.done')}</button></div>
+          </>
         )}
 
         {(task.subtasks || []).length > 0 && (

@@ -20,6 +20,7 @@ import { SettingsProvider } from './lib/settings.jsx';
 import { I18nProvider } from './i18n/index.jsx';
 import { UIProvider } from './lib/ui.jsx';
 import { TimerProvider } from './lib/timer.jsx';
+import { PomodoroProvider } from './lib/pomodoro.jsx';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -29,7 +30,9 @@ createRoot(document.getElementById('root')).render(
           <I18nProvider>
             <UIProvider>
               <TimerProvider>
-                <App />
+                <PomodoroProvider>
+                  <App />
+                </PomodoroProvider>
               </TimerProvider>
             </UIProvider>
           </I18nProvider>

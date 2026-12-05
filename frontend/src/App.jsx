@@ -13,6 +13,7 @@ import ParetoPage from './pages/ParetoPage.jsx';
 import PlanningPage from './pages/PlanningPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
+import PomodoroPage from './pages/PomodoroPage.jsx';
 import { useUI } from './lib/ui.jsx';
 
 export default function App() {
@@ -31,7 +32,7 @@ export default function App() {
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/week" element={<Placeholder pageKey="week" phase={6} />} />
-          <Route path="/pomodoro" element={<Placeholder pageKey="pomodoro" phase={3} />} />
+          <Route path="/pomodoro" element={<PomodoroPage />} />
           <Route path="/ai" element={<Placeholder pageKey="ai" phase={4} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

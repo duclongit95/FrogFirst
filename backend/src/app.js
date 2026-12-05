@@ -7,6 +7,7 @@ import taskRoutes from './routes/tasks.js';
 import timerRoutes from './routes/timer.js';
 import statsRoutes from './routes/stats.js';
 import dataRoutes from './routes/data.js';
+import pomodoroRoutes from './routes/pomodoro.js';
 
 export function createApp() {
   const app = express();
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api', timerRoutes);
   app.use('/api/stats', statsRoutes);
   app.use('/api/data', dataRoutes);
+  app.use('/api/pomodoro', pomodoroRoutes);
 
   app.use('/api', notFoundMiddleware);
   app.use(errorMiddleware);

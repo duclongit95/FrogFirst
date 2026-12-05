@@ -156,3 +156,23 @@ input[type="range"] { accent-color: var(--brand-orange); }
 .chip { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .task-meta { min-width: 0; }
 @media (max-width: 1200px) { .planning { grid-template-columns: 1fr; } }
+
+/* ---------- pomodoro ---------- */
+.btn-pomo { background: #EF4444; border-color: #EF4444; color: #fff; }
+.btn-pomo:hover { background: #DC2626; }
+.pomo-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+.pomo-main { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; }
+.pomo-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pomo-panel .ring svg circle:first-child { stroke: var(--surface-2); }
+.pomo-panel.is-dark .ring svg circle:first-child { stroke: rgba(255,255,255,.12); }
+.pomo-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pomo-dots { display: flex; gap: 6px; margin-top: 8px; }
+.pomo-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+.pomo-dots span.on { background: #EF4444; }
+.pomo-panel.is-dark .pomo-dots span { background: rgba(255,255,255,.18); }
+.pomo-panel.is-dark .pomo-dots span.on { background: #EF4444; }
+.timer-bar.pomo-work { background: linear-gradient(90deg, #7F1D1D, var(--brand-navy) 40%); }
+.timer-bar.pomo-short_break, .timer-bar.pomo-long_break { background: linear-gradient(90deg, #14532D, var(--brand-navy) 40%); }
+.guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--text-muted); }
+.check-line { display: flex; gap: 8px; align-items: center; margin-top: 10px; cursor: pointer; }
+@media (max-width: 1100px) { .pomo-layout { grid-template-columns: 1fr; } }

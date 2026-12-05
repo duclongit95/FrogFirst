@@ -7,13 +7,14 @@ import { useUI } from './ui.jsx';
 const TimerContext = createContext(null);
 
 export function TimerProvider({ children }) {
-  const { refresh, toast } = useUI();
+  const { refresh, toast, version } = useUI();
   const [active, setActive] = useState(null);
 
   const sync = useCallback(async () => {
     try { setActive((await api.get('/timer')).active); } catch { /* offline: keep last state */ }
   }, []);
-  useEffect(() => { sync(); }, [sync]);
+  // re-sync whenever data changes elsewhere (e.g. a pomodoro start stops the manual timer server-side)
+  useEffect(() => { sync(); }, [sync, version]);
   useInterval(sync, 15000);
 
   const start = useCallback(async (taskId, kind = 'free') => {

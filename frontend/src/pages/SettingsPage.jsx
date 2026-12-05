@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { useSettings } from '../lib/settings.jsx';
 import { useTheme } from '../lib/theme.jsx';
 import { ymd } from '../lib/format.js';
+import { bell, notify } from '../lib/sound.js';
 
 function Num({ label, value, onChange, min, max, step = 1 }) {
   return <label className="field"><span>{label}</span><input className="input" type="number" min={min} max={max} step={step} value={value} onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} /></label>;
@@ -106,6 +107,45 @@ function DataSettings() {
   );
 }
 
+function PomodoroSettings() {
+  const { t } = useI18n();
+  const { settings, update } = useSettings();
+  const { toast, refresh } = useUI();
+  const [f, setF] = useState(null);
+  useEffect(() => { if (settings && !f) setF(settings); }, [settings, f]);
+  if (!f) return null;
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const save = async () => {
+    try {
+      await update({ pomodoroWork: f.pomodoroWork, pomodoroShortBreak: f.pomodoroShortBreak, pomodoroLongBreak: f.pomodoroLongBreak,
+        pomodoroLongEvery: f.pomodoroLongEvery, pomodoroAutoBreak: f.pomodoroAutoBreak, pomodoroSound: f.pomodoroSound });
+      toast(t('common.saved'), 'success'); refresh();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  const testNotif = async () => {
+    if (!('Notification' in window)) return;
+    const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+    if (perm === 'granted') { bell('work'); notify('🍅 FrogFirst', t('pomo.evWorkDone')); } else toast(t('settings.notifDenied'), 'error');
+  };
+  return (
+    <section className="card settings-card">
+      <h2>🍅 {t('settings.pomodoro')}</h2>
+      <div className="grid grid-2">
+        <Num label={t('settings.pomoWork')} value={f.pomodoroWork} onChange={set('pomodoroWork')} min={1} max={120} />
+        <Num label={t('settings.pomoShort')} value={f.pomodoroShortBreak} onChange={set('pomodoroShortBreak')} min={1} max={60} />
+        <Num label={t('settings.pomoLong')} value={f.pomodoroLongBreak} onChange={set('pomodoroLongBreak')} min={1} max={90} />
+        <Num label={t('settings.pomoEvery')} value={f.pomodoroLongEvery} onChange={set('pomodoroLongEvery')} min={2} max={12} />
+      </div>
+      <label className="check-line"><input type="checkbox" className="check" checked={!!f.pomodoroAutoBreak} onChange={(e) => set('pomodoroAutoBreak')(e.target.checked)} /> {t('settings.pomoAuto')}</label>
+      <label className="check-line"><input type="checkbox" className="check" checked={!!f.pomodoroSound} onChange={(e) => set('pomodoroSound')(e.target.checked)} /> {t('settings.pomoSound')}</label>
+      <div className="btn-row">
+        <button type="button" className="btn btn-primary" onClick={save}>{t('common.save')}</button>
+        <button type="button" className="btn" onClick={testNotif}>{t('settings.notifTest')}</button>
+      </div>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { t } = useI18n();
   return (
@@ -113,8 +153,9 @@ export default function SettingsPage() {
       <PageHeader pageKey="settings" />
       <div className="grid" style={{ maxWidth: 860 }}>
         <GeneralSettings />
+        <PomodoroSettings />
         <DataSettings />
-        {[['pomodoro', 3], ['claude', 5], ['evening', 6]].map(([k, p]) => (
+        {[['claude', 5], ['evening', 6]].map(([k, p]) => (
           <section key={k} className="card settings-card placeholder-card"><h2>{t(`settings.${k}`)}</h2><p className="faint">{t('common.phaseSoon', { phase: p })}</p></section>
         ))}
       </div>
