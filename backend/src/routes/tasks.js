@@ -5,6 +5,11 @@ import { pick } from '../lib/pick.js';
 import { getSettings } from '../lib/settings.js';
 import { annotateTasks, suggestFrog, OPEN_STATUSES } from '../logic/priority.js';
 import { ymd } from '../lib/dates.js';
+import { stopTimer } from '../lib/timer.js';
+
+const afterDoneHooks = [];
+/** Other modules (pomodoro) register cleanup to run when a task is completed. */
+export const onTaskDone = (fn) => afterDoneHooks.push(fn);
 
 const FIELDS = ['title', 'description', 'goal', 'keyArea', 'parent', 'abcde', 'abcdeRank', 'consequence', 'impact', 'effort',
   'quadrant', 'dueDate', 'plannedDate', 'timeBlock', 'estimateMin', 'status', 'frogDate', 'order', 'tags', 'workdir'];
@@ -38,6 +43,17 @@ r.get('/frog', ah(async (req, res) => {
   const { tasks } = await loadAnnotated();
   const frog = tasks.find((t) => t.frogDate === date && t.status !== 'archived') || null;
   res.json({ date, frog, suggestion: frog ? null : suggestFrog(tasks) });
+}));
+
+// Bulk reorder / re-label: [{ id, order?, abcde?, abcdeRank?, plannedDate?, timeBlock?, quadrant? }]
+r.post('/bulk', ah(async (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  const ALLOWED = ['order', 'abcde', 'abcdeRank', 'plannedDate', 'timeBlock', 'quadrant', 'frogDate', 'status'];
+  const ops = items.filter((it) => it?.id).map((it) => ({
+    updateOne: { filter: { _id: it.id }, update: { $set: normalise(pick(it, ALLOWED)) } },
+  }));
+  if (ops.length) await Task.bulkWrite(ops);
+  res.json({ ok: true, updated: ops.length });
 }));
 
 r.get('/:id', ah(async (req, res) => {
@@ -76,8 +92,13 @@ r.patch('/:id', ah(async (req, res) => {
   }
   // only one frog per day
   if (data.frogDate) await Task.updateMany({ frogDate: data.frogDate, _id: { $ne: task._id } }, { $set: { frogDate: null } });
+  const becameDone = data.status === 'done' && task.status !== 'done';
   task.set(data);
   await task.save();
+  if (becameDone) {
+    await stopTimer({ taskId: task._id });
+    for (const fn of afterDoneHooks) await fn(task);
+  }
   res.json(task);
 }));
 

@@ -1,24 +1,46 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar.jsx';
 import Placeholder from './components/Placeholder.jsx';
+import TaskDrawer from './components/TaskDrawer.jsx';
+import FrogMode from './components/FrogMode.jsx';
+import TimerBar from './components/TimerBar.jsx';
+import { ConfirmDialog, Toasts } from './components/Dialogs.jsx';
 import TodayPage from './pages/TodayPage.jsx';
-
-const PHASE = { tasks: 2, week: 6, matrix: 2, pareto: 2, goals: 2, pomodoro: 3, planning: 2, ai: 4, reports: 2, settings: 2 };
+import TasksPage from './pages/TasksPage.jsx';
+import GoalsPage from './pages/GoalsPage.jsx';
+import MatrixPage from './pages/MatrixPage.jsx';
+import ParetoPage from './pages/ParetoPage.jsx';
+import PlanningPage from './pages/PlanningPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
+import { useUI } from './lib/ui.jsx';
 
 export default function App() {
-  const openNewTask = () => { /* task drawer arrives in phase 2 */ };
+  const { newTask } = useUI();
   return (
     <div className="layout">
-      <Sidebar onNewTask={openNewTask} />
+      <Sidebar onNewTask={() => newTask()} />
       <main className="main">
         <Routes>
           <Route path="/" element={<TodayPage />} />
-          {Object.entries(PHASE).map(([key, phase]) => (
-            <Route key={key} path={`/${key}`} element={<Placeholder pageKey={key} phase={phase} />} />
-          ))}
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/goals" element={<GoalsPage />} />
+          <Route path="/matrix" element={<MatrixPage />} />
+          <Route path="/pareto" element={<ParetoPage />} />
+          <Route path="/planning" element={<PlanningPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/week" element={<Placeholder pageKey="week" phase={6} />} />
+          <Route path="/pomodoro" element={<Placeholder pageKey="pomodoro" phase={3} />} />
+          <Route path="/ai" element={<Placeholder pageKey="ai" phase={4} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <TimerBar />
+      <TaskDrawer />
+      <FrogMode />
+      <ConfirmDialog />
+      <Toasts />
     </div>
   );
 }

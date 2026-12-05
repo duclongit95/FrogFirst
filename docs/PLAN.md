@@ -4,7 +4,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Skeleton: logo, Docker Compose, models, priority logic + tests, frontend shell + i18n + dark mode | ✅ |
-| 2 | Today, Tasks (drawer), Goals, Matrix, Pareto, Planning, Reports; timer; Frog Mode; sample data; JSON export/import | ⏳ |
+| 2 | Today, Tasks (drawer), Goals, Matrix, Pareto, Planning, Reports; timer; Frog Mode; sample data; JSON export/import | ✅ |
 | 3 | Pomodoro (backend state machine), global timer bar, notifications | ⏳ |
 | 4 | Host AI Bridge for macOS + bridge.sh + LaunchAgent; AI Hub; delegation; allowed roots + folder picker | ⏳ |
 | 5 | Claude daily review & plan; ✨ Claude assist per task; 🩺 Claude CLI check | ⏳ |

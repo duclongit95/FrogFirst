@@ -13,10 +13,13 @@ import '@fontsource/be-vietnam-pro/latin-700.css';
 import '@fontsource/be-vietnam-pro/latin-800.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/components.css';
 import App from './App.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import { SettingsProvider } from './lib/settings.jsx';
 import { I18nProvider } from './i18n/index.jsx';
+import { UIProvider } from './lib/ui.jsx';
+import { TimerProvider } from './lib/timer.jsx';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -24,7 +27,11 @@ createRoot(document.getElementById('root')).render(
       <ThemeProvider>
         <SettingsProvider>
           <I18nProvider>
-            <App />
+            <UIProvider>
+              <TimerProvider>
+                <App />
+              </TimerProvider>
+            </UIProvider>
           </I18nProvider>
         </SettingsProvider>
       </ThemeProvider>
