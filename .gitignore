@@ -8,3 +8,6 @@ host-bridge/.plans/
 .frogfirst/
 .DS_Store
 *.log
+macos/.build/
+macos/build/
+macos/.swiftpm/

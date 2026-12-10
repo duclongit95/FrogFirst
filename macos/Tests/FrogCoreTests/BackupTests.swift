@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+@testable import FrogCore
+
+private let windowsBackup = """
+{ "app": "FrogFirst", "version": 1,
+  "settings": { "language": "en", "urgentDays": 3, "pomodoroWork": 999, "aiPlanTime": "7h", "keyAreas": ["Net", " ", "K8s"] },
+  "goals": [ { "_id": {"$oid": "64b000000000000000000001"}, "title": "Learn K8s", "priority": 3, "horizon": "decade" },
+             { "id": "g-no-title" } ],
+  "tasks": [
+    { "_id": "t1", "title": "Install kind", "goal": "64b000000000000000000001", "abcde": "A", "impact": "8", "effort": 2,
+      "timeBlock": {"start": "08:30", "end": "09:30"}, "plannedDate": "2026-12-10", "status": "doing", "dueDate": "2026-12-11T10:00:00.000Z" },
+    { "_id": "t2", "title": "Sub", "parent": "t1", "abcde": "Z", "quadrant": "Q9", "goal": "missing" },
+    { "_id": "t3", "title": "Orphan", "parent": "nope", "dueDate": {"$date": "2026-12-01T00:00:00Z"} }
+  ],
+  "timelogs": [ { "_id": "l1", "task": "t1", "start": "2026-12-10T01:30:00Z", "end": "2026-12-10T02:00:00Z", "kind": "pomodoro", "pomodoroCompleted": true },
+                { "_id": "l2", "task": "gone", "start": "2026-12-10T03:00:00Z" }, { "_id": "bad" } ],
+  "runs": [ { "_id": "r1", "task": "t1", "agentId": "codex", "status": "running" } ]
+}
+"""
+
+@Test func parsesWindowsBackupLeniently() throws {
+    let b = try Backup.parse(Data(windowsBackup.utf8))
+    #expect(b.settings?.language == "en")
+    #expect(b.settings?.urgentDays == 3)
+    #expect(b.settings?.pomodoroWork == 25, "out of range -> default")
+    #expect(b.settings?.aiPlanTime == "07:30")
+    #expect(b.settings?.keyAreas == ["Net", "K8s"])
+    #expect(b.goals.count == 1)
+    #expect(b.goals[0].id == "64b000000000000000000001")
+    #expect(b.goals[0].horizon == "quarter")
+    #expect(b.tasks.count == 3)
+    let t1 = b.tasks[0]
+    #expect(t1.goal == "64b000000000000000000001")
+    #expect(t1.impact == 8)
+    #expect(t1.blockStart == "08:30" && t1.blockEnd == "09:30")
+    #expect(t1.status == .doing)
+    #expect(t1.dueDate != nil)
+    #expect(b.tasks[1].parent == "t1")
+    #expect(b.tasks[1].abcde == nil && b.tasks[1].quadrant == nil && b.tasks[1].goal == nil)
+    #expect(b.tasks[2].parent == nil, "dangling parent dropped")
+    #expect(b.tasks[2].dueDate != nil, "extended JSON date")
+    #expect(b.logs.count == 2)
+    #expect(b.logs[1].task == nil)
+    #expect(b.runs[0].status == "cancelled", "live runs cannot survive an import")
+    #expect(b.ideas == nil)
+    #expect(b.report.skipped == 2)
+}
+
+@Test func rejectsForeignFiles() {
+    #expect(throws: BackupError.notFrogFirst) { try Backup.parse(Data(#"{"app":"Other"}"#.utf8)) }
+    #expect(throws: BackupError.notJSON) { try Backup.parse(Data("nope".utf8)) }
+    #expect(throws: BackupError.unsupportedVersion(2)) { try Backup.parse(Data(#"{"app":"FrogFirst","version":2}"#.utf8)) }
+}
+
+@Test func exportRoundTrips() throws {
+    var b = try Backup.parse(Data(windowsBackup.utf8))
+    var idea = BIdea(id: "i1", title: "M365 health check"); idea.firstSteps = ["Draft offer"]; idea.goal = "64b000000000000000000001"
+    b.ideas = [idea]
+    let again = try Backup.parse(try Backup.export(b))
+    #expect(again.settings == b.settings)
+    #expect(again.goals == b.goals)
+    #expect(again.tasks == b.tasks)
+    #expect(again.logs == b.logs)
+    #expect(again.runs == b.runs)
+    #expect(again.ideas == b.ideas)
+}

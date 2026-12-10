@@ -1,0 +1,123 @@
+import Foundation
+import SwiftData
+import FrogCore
+
+// SwiftData storage. Ids are strings (imported Mongo ObjectIds are kept as-is) and references
+// between records are plain id strings, mirroring the JSON backup format.
+
+@Model final class GoalItem {
+    @Attribute(.unique) var uid: String
+    var title: String
+    var details: String = ""
+    var horizon: String = "quarter"
+    var keyArea: String = ""
+    var priority: Int = 2
+    var deadline: Date?
+    var color: String = "#3FA34D"
+    var status: String = "active"
+    var sample: Bool = false
+    var createdAt: Date = Date()
+
+    init(uid: String = Backup.newId(), title: String) { self.uid = uid; self.title = title }
+}
+
+@Model final class TaskItem {
+    @Attribute(.unique) var uid: String
+    var title: String
+    var details: String = ""
+    var goalId: String?
+    var keyArea: String = ""
+    var parentId: String?
+    var abcdeRaw: String?
+    var abcdeRank: Int?
+    var consequence: String = ""
+    var impact: Int = 5
+    var effort: Int = 5
+    var quadrantRaw: String?
+    var dueDate: Date?
+    var plannedDate: String?
+    var blockStart: String?
+    var blockEnd: String?
+    var estimateMin: Int?
+    var statusRaw: String = "todo"
+    var completedAt: Date?
+    var frogDate: String?
+    var order: Double = 0
+    var tags: [String] = []
+    var pomodoros: Int = 0
+    var workdir: String = ""
+    var sample: Bool = false
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
+
+    init(uid: String = Backup.newId(), title: String) { self.uid = uid; self.title = title }
+
+    var abcde: Abcde? { get { abcdeRaw.flatMap(Abcde.init(rawValue:)) } set { abcdeRaw = newValue?.rawValue } }
+    var quadrant: Quadrant? { get { quadrantRaw.flatMap(Quadrant.init(rawValue:)) } set { quadrantRaw = newValue?.rawValue } }
+    var status: TaskStatus { get { TaskStatus(rawValue: statusRaw) ?? .todo } set { statusRaw = newValue.rawValue } }
+
+    var ptask: PTask {
+        PTask(id: uid, title: title, status: status, abcde: abcde, abcdeRank: abcdeRank, impact: Double(impact),
+              effort: Double(effort), goal: goalId, parent: parentId, dueDate: dueDate, quadrant: quadrant)
+    }
+}
+
+@Model final class TimeLogItem {
+    @Attribute(.unique) var uid: String
+    var taskId: String?
+    var start: Date
+    var end: Date?
+    var kindRaw: String = "free"
+    var pomodoroCompleted: Bool = false
+    var interruptions: Int = 0
+    var note: String = ""
+
+    init(uid: String = Backup.newId(), taskId: String?, start: Date) { self.uid = uid; self.taskId = taskId; self.start = start }
+    var kind: LogKind { get { LogKind(rawValue: kindRaw) ?? .free } set { kindRaw = newValue.rawValue } }
+}
+
+@Model final class AgentRunItem {
+    @Attribute(.unique) var uid: String
+    var taskId: String?
+    var agentId: String
+    var agentName: String = ""
+    var mode: String = "auto"
+    var allowWrite: Bool = false
+    var workdir: String = ""
+    var prompt: String = ""
+    var status: String = "queued"
+    var output: String = ""
+    var hint: String = ""
+    var error: String = ""
+    var startedAt: Date?
+    var endedAt: Date?
+    var createdAt: Date = Date()
+
+    init(uid: String = Backup.newId(), taskId: String?, agentId: String) { self.uid = uid; self.taskId = taskId; self.agentId = agentId }
+}
+
+@Model final class IdeaItem {
+    @Attribute(.unique) var uid: String
+    var title: String
+    var pitch: String = ""
+    var fit: String = ""
+    var revenueModel: String = ""
+    var potential: String = "medium"
+    var effort: String = "m"
+    var hoursPerWeek: Int?
+    var timeToFirstRevenue: String = ""
+    var startupCost: String = ""
+    var anonymity: String = ""
+    var firstSteps: [String] = []
+    var risks: [String] = []
+    var status: String = "new"
+    var goalId: String?
+    var agent: String = "claude"
+    var createdAt: Date = Date()
+
+    init(uid: String = Backup.newId(), title: String) { self.uid = uid; self.title = title }
+}
+
+enum Schema1 {
+    static let models: [any PersistentModel.Type] = [GoalItem.self, TaskItem.self, TimeLogItem.self, AgentRunItem.self, IdeaItem.self]
+}

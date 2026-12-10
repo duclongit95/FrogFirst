@@ -1,0 +1,27 @@
+import SwiftUI
+import AppKit
+
+@main
+struct FrogFirstApp: App {
+    @State private var store = AppStore()
+    @State private var l10n = L10n()
+
+    init() {
+        // Needed when launched as a bare SwiftPM executable (`swift run`); harmless inside the .app bundle.
+        NSApplication.shared.setActivationPolicy(.regular)
+    }
+
+    var body: some Scene {
+        WindowGroup("FrogFirst", id: "main") {
+            ContentView()
+                .environment(store)
+                .environment(l10n)
+                .modelContainer(store.container)
+                .onAppear { l10n.language = store.settings.language }
+                .onChange(of: store.settings.language) { _, v in l10n.language = v }
+                .frame(minWidth: 900, minHeight: 600)
+        }
+        .defaultSize(width: 1280, height: 820)
+        .commands { CommandGroup(replacing: .newItem) {} }
+    }
+}

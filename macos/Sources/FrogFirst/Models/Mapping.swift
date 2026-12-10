@@ -1,0 +1,87 @@
+import Foundation
+import FrogCore
+
+// Conversions between SwiftData records and the backup structs (FrogCore).
+
+extension GoalItem {
+    convenience init(_ b: BGoal) {
+        self.init(uid: b.id, title: b.title)
+        details = b.description; horizon = b.horizon; keyArea = b.keyArea; priority = b.priority
+        deadline = b.deadline; color = b.color; status = b.status; sample = b.sample; createdAt = b.createdAt ?? Date()
+    }
+    var backup: BGoal {
+        var b = BGoal(id: uid, title: title)
+        b.description = details; b.horizon = horizon; b.keyArea = keyArea; b.priority = priority; b.deadline = deadline
+        b.color = color; b.status = status; b.sample = sample; b.createdAt = createdAt
+        return b
+    }
+    var pgoal: PGoal { PGoal(id: uid, priority: priority) }
+}
+
+extension TaskItem {
+    convenience init(_ b: BTask) {
+        self.init(uid: b.id, title: b.title)
+        details = b.description; goalId = b.goal; keyArea = b.keyArea; parentId = b.parent; abcde = b.abcde
+        abcdeRank = b.abcdeRank; consequence = b.consequence; impact = b.impact; effort = b.effort; quadrant = b.quadrant
+        dueDate = b.dueDate; plannedDate = b.plannedDate; blockStart = b.blockStart; blockEnd = b.blockEnd
+        estimateMin = b.estimateMin; status = b.status; completedAt = b.completedAt; frogDate = b.frogDate; order = b.order
+        tags = b.tags; pomodoros = b.pomodoros; workdir = b.workdir; sample = b.sample
+        createdAt = b.createdAt ?? Date(); updatedAt = createdAt
+    }
+    var backup: BTask {
+        var b = BTask(id: uid, title: title)
+        b.description = details; b.goal = goalId; b.keyArea = keyArea; b.parent = parentId; b.abcde = abcde
+        b.abcdeRank = abcdeRank; b.consequence = consequence; b.impact = impact; b.effort = effort; b.quadrant = quadrant
+        b.dueDate = dueDate; b.plannedDate = plannedDate; b.blockStart = blockStart; b.blockEnd = blockEnd
+        b.estimateMin = estimateMin; b.status = status; b.completedAt = completedAt; b.frogDate = frogDate; b.order = order
+        b.tags = tags; b.pomodoros = pomodoros; b.workdir = workdir; b.sample = sample; b.createdAt = createdAt
+        return b
+    }
+}
+
+extension TimeLogItem {
+    convenience init(_ b: BLog) {
+        self.init(uid: b.id, taskId: b.task, start: b.start)
+        end = b.end; kind = b.kind; pomodoroCompleted = b.pomodoroCompleted; interruptions = b.interruptions; note = b.note
+    }
+    var backup: BLog {
+        var b = BLog(id: uid, start: start)
+        b.task = taskId; b.end = end; b.kind = kind; b.pomodoroCompleted = pomodoroCompleted; b.interruptions = interruptions; b.note = note
+        return b
+    }
+    var rlog: RLog { RLog(task: taskId, start: start, end: end, kind: kind, pomodoroCompleted: pomodoroCompleted, interruptions: interruptions) }
+}
+
+extension AgentRunItem {
+    convenience init(_ b: BRun) {
+        self.init(uid: b.id, taskId: b.task, agentId: b.agentId)
+        agentName = b.agentName; mode = b.mode; allowWrite = b.allowWrite; workdir = b.workdir; prompt = b.prompt
+        status = b.status; output = b.output; hint = b.hint; error = b.error; startedAt = b.startedAt; endedAt = b.endedAt
+        createdAt = b.createdAt ?? b.startedAt ?? Date()
+    }
+    var backup: BRun {
+        var b = BRun(id: uid, agentId: agentId)
+        b.task = taskId; b.agentName = agentName; b.mode = mode; b.allowWrite = allowWrite; b.workdir = workdir; b.prompt = prompt
+        b.status = status; b.output = output; b.hint = hint; b.error = error; b.startedAt = startedAt; b.endedAt = endedAt
+        b.createdAt = createdAt
+        return b
+    }
+}
+
+extension IdeaItem {
+    convenience init(_ b: BIdea) {
+        self.init(uid: b.id, title: b.title)
+        pitch = b.pitch; fit = b.fit; revenueModel = b.revenueModel; potential = b.potential; effort = b.effort
+        hoursPerWeek = b.hoursPerWeek; timeToFirstRevenue = b.timeToFirstRevenue; startupCost = b.startupCost
+        anonymity = b.anonymity; firstSteps = b.firstSteps; risks = b.risks; status = b.status; goalId = b.goal
+        agent = b.agent; createdAt = b.createdAt ?? Date()
+    }
+    var backup: BIdea {
+        var b = BIdea(id: uid, title: title)
+        b.pitch = pitch; b.fit = fit; b.revenueModel = revenueModel; b.potential = potential; b.effort = effort
+        b.hoursPerWeek = hoursPerWeek; b.timeToFirstRevenue = timeToFirstRevenue; b.startupCost = startupCost
+        b.anonymity = anonymity; b.firstSteps = firstSteps; b.risks = risks; b.status = status; b.goal = goalId
+        b.agent = agent; b.createdAt = createdAt
+        return b
+    }
+}
