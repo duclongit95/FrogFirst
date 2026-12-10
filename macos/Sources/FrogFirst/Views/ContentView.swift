@@ -45,6 +45,7 @@ struct ContentView: View {
         case .pareto: ParetoView()
         case .planning: PlanningView()
         case .reports: ReportsView()
+        case .pomodoro: PomodoroView()
         case .settings: SettingsView()
         case let p: PlaceholderPage(page: p)
         }

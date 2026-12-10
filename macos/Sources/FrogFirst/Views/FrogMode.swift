@@ -13,6 +13,8 @@ struct FrogModeView: View {
     @State private var endsAt: Date?
     @State private var remaining: Int = 0
     @State private var started = false
+    @State private var usePomodoro = false
+    @Environment(PomodoroController.self) private var pomo
 
     var body: some View {
         let board = Board(tasks: tasks, goals: goals, settings: store.settings)
@@ -25,6 +27,21 @@ struct FrogModeView: View {
                     Text(l.t("frog.single")).foregroundStyle(.white.opacity(0.6))
                     HStack { Text("🐸").font(.system(size: 40)); Text(task.title).font(.largeTitle.bold()).foregroundStyle(.white) }
                         .multilineTextAlignment(.center)
+                    Picker("", selection: $usePomodoro) {
+                        Text(l.t("frog.deep", ["min": store.settings.focusMinutes])).tag(false)
+                        Text("🍅 " + l.t("frog.pomodoro")).tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 320)
+                    .disabled(endsAt != nil || (pomo.isActive && pomo.state.task == taskId))
+                    if usePomodoro {
+                        PomodoroRing(size: 260, onDark: true)
+                        HStack(spacing: 12) {
+                            PomodoroControls(taskId: taskId)
+                            Button("✓ " + l.t("frog.done")) { store.setDone(task, true); exit() }
+                                .buttonStyle(.borderedProminent).tint(Theme.frog).controlSize(.large)
+                            Button(l.t("frog.exit")) { exit() }.keyboardShortcut(.cancelAction).controlSize(.large)
+                        }
+                    } else {
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         let left = endsAt.map { max(0, Int($0.timeIntervalSince(ctx.date).rounded())) } ?? (started ? remaining : focusSec)
                         ZStack {
@@ -53,6 +70,7 @@ struct FrogModeView: View {
                         Button(l.t("frog.exit")) { exit() }.keyboardShortcut(.cancelAction)
                     }
                     .controlSize(.large)
+                    }
                     let subs = board.children(of: task)
                     if !subs.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -72,12 +90,11 @@ struct FrogModeView: View {
                         .frame(maxWidth: 520, alignment: .leading)
                         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                     }
-                    Text(l.t("common.phaseSoon", ["phase": 3]) + " · " + l.t("frog.pomodoro"))
-                        .font(.caption).foregroundStyle(.white.opacity(0.35))
                 }
                 .padding(40)
             }
         }
+        .onAppear { usePomodoro = pomo.isActive && pomo.state.task == taskId }
         .onDisappear { if endsAt != nil { store.stopTimer(for: taskId) } }
     }
 
@@ -104,13 +121,28 @@ struct FrogModeView: View {
 /// Floating bar at the bottom while a manual timer runs.
 struct TimerBar: View {
     @Environment(AppStore.self) private var store
+    @Environment(PomodoroController.self) private var pomo
     @Environment(UIState.self) private var ui
     @Environment(L10n.self) private var l
     @Query(filter: #Predicate<TimeLogItem> { $0.end == nil }) private var running: [TimeLogItem]
     @Query private var tasks: [TaskItem]
 
     var body: some View {
-        if let log = running.first(where: { $0.kind != .pomodoro }) {
+        if pomo.isActive {
+            HStack(spacing: 12) {
+                Text(pomo.state.phase == .work ? "🍅" : "☕")
+                Text(l.t("pomo.phase.\(pomo.state.phase.rawValue)")).foregroundStyle(.secondary)
+                if let id = pomo.state.task, let t = tasks.first(where: { $0.uid == id }) {
+                    Text(t.title).bold().lineLimit(1).onTapGesture { ui.open(t) }
+                }
+                Spacer()
+                Text(Fmt.clock(pomo.remaining) + (pomo.state.running ? "" : " ⏸")).monospacedDigit().font(.title3.bold())
+                PomodoroControls(taskId: pomo.state.task).controlSize(.small)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(.regularMaterial)
+            .overlay(alignment: .top) { Divider() }
+        } else if let log = running.first(where: { $0.kind != .pomodoro }) {
             let task = log.taskId.flatMap { id in tasks.first { $0.uid == id } }
             HStack(spacing: 12) {
                 Image(systemName: "stopwatch").foregroundStyle(Theme.orange)

@@ -222,9 +222,9 @@ struct HMField: View {
         _text = State(initialValue: value.wrappedValue ?? "")
     }
     var body: some View {
-        TextField("HH:mm", text: $text)
+        TextField("", text: $text, prompt: Text("HH:mm"))
+            .labelsHidden()
             .frame(width: 64)
-            .fixedSize()
             .onAppear { text = value ?? "" }
             .onChange(of: value) { _, v in if v != text { text = v ?? "" } }
             .onSubmit(commit)

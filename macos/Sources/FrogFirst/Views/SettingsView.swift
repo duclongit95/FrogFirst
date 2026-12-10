@@ -6,11 +6,13 @@ import FrogCore
 struct SettingsView: View {
     @Environment(L10n.self) private var l
     @Environment(AppStore.self) private var store
+    @Environment(PomodoroController.self) private var pomo
     @State private var message: String?
     @State private var isError = false
     @State private var pendingImport: (url: URL, data: Data)?
     @State private var confirmSampleDelete = false
     @State private var newKra = ""
+    @State private var loginItem = LoginItem.enabled
 
     var body: some View {
         @Bindable var store = store
@@ -45,6 +47,19 @@ struct SettingsView: View {
                                 }
                             }
                         }
+                    }
+                    .padding(6)
+                }
+                GroupBox(l.t("settings.pomodoro")) {
+                    Form {
+                        Stepper("\(l.t("settings.pomoWork")): \(store.settings.pomodoroWork)", value: $store.settings.pomodoroWork, in: 1...120)
+                        Stepper("\(l.t("settings.pomoShort")): \(store.settings.pomodoroShortBreak)", value: $store.settings.pomodoroShortBreak, in: 1...60)
+                        Stepper("\(l.t("settings.pomoLong")): \(store.settings.pomodoroLongBreak)", value: $store.settings.pomodoroLongBreak, in: 1...90)
+                        Stepper("\(l.t("settings.pomoEvery")): \(store.settings.pomodoroLongEvery)", value: $store.settings.pomodoroLongEvery, in: 2...12)
+                        Toggle(l.t("settings.pomoAuto"), isOn: $store.settings.pomodoroAutoBreak)
+                        Toggle(l.t("settings.pomoSound"), isOn: $store.settings.pomodoroSound)
+                        Toggle(l.t("settings.launchAtLogin"), isOn: Binding(get: { loginItem }, set: { LoginItem.set($0); loginItem = LoginItem.enabled }))
+                        Button(l.t("settings.notifications")) { pomo.requestNotificationPermission() }
                     }
                     .padding(6)
                 }

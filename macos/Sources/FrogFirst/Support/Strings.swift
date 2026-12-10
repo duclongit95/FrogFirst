@@ -467,6 +467,13 @@ enum Strings {
         "week.allDay": "Cả ngày",
         "week.hint": "Kéo việc vào lịch. Kéo khối để dời, kéo lên hàng \"Cả ngày\" để bỏ giờ, kéo về đây để bỏ khỏi lịch.",
         "week.unscheduled": "Chưa xếp lịch",
+        "settings.launchAtLogin": "Mở FrogFirst khi đăng nhập",
+        "settings.notifications": "🔔 Cho phép thông báo",
+        "menu.open": "Mở FrogFirst",
+        "menu.quit": "Thoát FrogFirst",
+        "menu.startFrog": "🍅 Pomodoro cho con ếch",
+        "pomo.noTask": "(không gắn việc)",
+        "pomo.mode": "Chế độ",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -934,6 +941,13 @@ enum Strings {
         "week.allDay": "All day",
         "week.hint": "Drag tasks onto the calendar. Drag a block to move it, onto \"All day\" to drop the time, back here to unschedule.",
         "week.unscheduled": "Unscheduled",
+        "settings.launchAtLogin": "Open FrogFirst at login",
+        "settings.notifications": "🔔 Allow notifications",
+        "menu.open": "Open FrogFirst",
+        "menu.quit": "Quit FrogFirst",
+        "menu.startFrog": "🍅 Pomodoro for the frog",
+        "pomo.noTask": "(no task)",
+        "pomo.mode": "Mode",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],

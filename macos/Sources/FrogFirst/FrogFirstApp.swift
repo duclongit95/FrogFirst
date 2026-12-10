@@ -4,11 +4,15 @@ import SwiftData
 
 @main
 struct FrogFirstApp: App {
-    @State private var store = AppStore()
+    @State private var store: AppStore
+    @State private var pomo: PomodoroController
     @State private var l10n = L10n()
     @State private var ui = UIState()
 
     init() {
+        let store = AppStore()
+        _store = State(initialValue: store)
+        _pomo = State(initialValue: PomodoroController(store: store))
         // Needed when launched as a bare SwiftPM executable (`swift run`); harmless inside the .app bundle.
         NSApplication.shared.setActivationPolicy(.regular)
     }
@@ -19,6 +23,7 @@ struct FrogFirstApp: App {
                 .environment(store)
                 .environment(l10n)
                 .environment(ui)
+                .environment(pomo)
                 .modelContainer(store.container)
                 .onAppear { l10n.language = store.settings.language }
                 .onChange(of: store.settings.language) { _, v in l10n.language = v }
@@ -26,9 +31,24 @@ struct FrogFirstApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         .commands {
+            CommandMenu("Pomodoro") {
+                Button(l10n.t("pomo.start")) { pomo.start(task: nil) }.disabled(pomo.isActive)
+                Button(l10n.t("pomo.pause")) { pomo.pause() }.disabled(!pomo.state.running)
+                Button(l10n.t("pomo.resume")) { pomo.resume() }.disabled(!pomo.isActive || pomo.state.running)
+                Button(l10n.t("pomo.stop")) { pomo.stop() }.disabled(!pomo.isActive)
+            }
             CommandGroup(replacing: .newItem) {
                 Button(l10n.t("keys.newTask")) { ui.newTask = NewTaskRequest() }.keyboardShortcut("n")
             }
+        }
+
+        MenuBarExtra {
+            MenuBarContent()
+                .environment(store)
+                .environment(l10n)
+                .environment(pomo)
+        } label: {
+            Text(pomo.menuTitle).monospacedDigit()
         }
     }
 }
