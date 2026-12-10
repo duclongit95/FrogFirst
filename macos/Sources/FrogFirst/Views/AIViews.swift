@@ -87,8 +87,7 @@ struct DelegateSheet: View {
         outside = nil; error = nil
         do {
             let run = try ai.delegate(task: task, agentId: agentId, workdir: workdir, allowWrite: agentId.isCLI && allowWrite, note: note)
-            dismiss()
-            ui.viewRun = run.uid
+            ui.viewRun = run.uid // replaces this sheet with the run viewer
         } catch let e as DelegateError {
             if case .outsideRoots(let w, let allow) = e { outside = (w, allow) } else { error = e.message }
         } catch { self.error = error.localizedDescription }

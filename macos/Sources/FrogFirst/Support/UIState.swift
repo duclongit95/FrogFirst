@@ -2,19 +2,56 @@ import Foundation
 import Observation
 import FrogCore
 
-/// Window-level UI state shared by pages (selected task drawer, Frog Mode, new-task sheet).
+/// The one sheet shown at a time (several `.sheet` modifiers on one view can silently fail to present).
+enum AppSheet: Identifiable {
+    case newTask(NewTaskRequest)
+    case delegate(String) // task uid
+    case run(String) // AgentRun uid
+    case assist(AssistRequest)
+    case shortcuts
+
+    var id: String {
+        switch self {
+        case .newTask(let r): return "new-\(r.id)"
+        case .delegate(let t): return "delegate-\(t)"
+        case .run(let r): return "run-\(r)"
+        case .assist(let a): return "assist-\(a.id)"
+        case .shortcuts: return "shortcuts"
+        }
+    }
+}
+
+/// Window-level UI state shared by pages (selected task drawer, Frog Mode, sheets).
 @MainActor @Observable
 final class UIState {
     var page: Page? = .today
     var inspected: String? // task uid shown in the inspector
     var frogMode: String? // task uid in Frog Mode
-    var newTask: NewTaskRequest?
-    var showShortcuts = false
-    var delegateTask: String? // task uid for the "Giao cho AI" sheet
-    var viewRun: String? // AgentRun uid shown in the run viewer
-    var assist: AssistRequest?
+    var sheet: AppSheet?
 
     func open(_ t: TaskItem) { inspected = t.uid }
+
+    // Convenience accessors over `sheet` (setting nil only closes that kind of sheet).
+    var newTask: NewTaskRequest? {
+        get { if case .newTask(let r) = sheet { return r }; return nil }
+        set { if let newValue { sheet = .newTask(newValue) } else if newTask != nil { sheet = nil } }
+    }
+    var delegateTask: String? {
+        get { if case .delegate(let t) = sheet { return t }; return nil }
+        set { if let newValue { sheet = .delegate(newValue) } else if delegateTask != nil { sheet = nil } }
+    }
+    var viewRun: String? {
+        get { if case .run(let r) = sheet { return r }; return nil }
+        set { if let newValue { sheet = .run(newValue) } else if viewRun != nil { sheet = nil } }
+    }
+    var assist: AssistRequest? {
+        get { if case .assist(let a) = sheet { return a }; return nil }
+        set { if let newValue { sheet = .assist(newValue) } else if assist != nil { sheet = nil } }
+    }
+    var showShortcuts: Bool {
+        get { if case .shortcuts = sheet { return true }; return false }
+        set { if newValue { sheet = .shortcuts } else if showShortcuts { sheet = nil } }
+    }
 }
 
 struct NewTaskRequest: Identifiable {

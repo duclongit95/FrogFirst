@@ -16,37 +16,40 @@ struct ContentView: View {
                 Sidebar(page: $ui.page)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
             } detail: {
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .safeAreaInset(edge: .top, spacing: 0) { EveningBanner() }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { TimerBar() }
-                    .inspector(isPresented: Binding(get: { ui.inspected != nil }, set: { if !$0 { ui.inspected = nil } })) {
-                        if let id = ui.inspected, let t = tasks.first(where: { $0.uid == id }) {
-                            TaskInspector(task: t, board: Board(tasks: tasks, goals: goals, settings: store.settings))
-                                .id(id)
-                                .inspectorColumnWidth(min: 340, ideal: 400, max: 520)
-                        } else {
-                            Color.clear.onAppear { ui.inspected = nil }
-                        }
+                HStack(spacing: 0) {
+                    detail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .safeAreaInset(edge: .top, spacing: 0) { EveningBanner() }
+                        .safeAreaInset(edge: .bottom, spacing: 0) { TimerBar() }
+                    // Task drawer as a plain side panel (SwiftUI's .inspector mis-placed hit areas under the toolbar)
+                    if let id = ui.inspected, let t = tasks.first(where: { $0.uid == id }) {
+                        Divider()
+                        TaskInspector(task: t, board: Board(tasks: tasks, goals: goals, settings: store.settings))
+                            .id(id)
+                            .frame(width: 400)
+                            .background(.background)
+                            .transition(.move(edge: .trailing))
                     }
+                }
+                .animation(.easeInOut(duration: 0.18), value: ui.inspected)
             }
             if let id = ui.frogMode {
                 FrogModeView(taskId: id).transition(.opacity).zIndex(10)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: ui.frogMode)
-        .sheet(item: $ui.newTask) { req in NewTaskSheet(request: req) }
-        .sheet(isPresented: $ui.showShortcuts) { ShortcutHelp() }
+        .sheet(item: $ui.sheet) { sheet in
+            switch sheet {
+            case .newTask(let req): NewTaskSheet(request: req)
+            case .shortcuts: ShortcutHelp()
+            case .delegate(let id):
+                if let t = tasks.first(where: { $0.uid == id }) { DelegateSheet(task: t) } else { MissingSheet() }
+            case .assist(let req):
+                if let t = tasks.first(where: { $0.uid == req.taskId }) { AssistSheet(task: t, agent: req.agent) } else { MissingSheet() }
+            case .run(let id): RunViewer(runId: id)
+            }
+        }
         .onAppear { shortcuts.install(ui: ui, store: store) }
-        .sheet(isPresented: Binding(get: { ui.delegateTask != nil }, set: { if !$0 { ui.delegateTask = nil } })) {
-            if let id = ui.delegateTask, let t = tasks.first(where: { $0.uid == id }) { DelegateSheet(task: t) }
-        }
-        .sheet(item: $ui.assist) { req in
-            if let t = tasks.first(where: { $0.uid == req.taskId }) { AssistSheet(task: t, agent: req.agent) }
-        }
-        .sheet(isPresented: Binding(get: { ui.viewRun != nil }, set: { if !$0 { ui.viewRun = nil } })) {
-            if let id = ui.viewRun { RunViewer(runId: id) }
-        }
     }
 
     @ViewBuilder private var detail: some View {
@@ -150,4 +153,10 @@ struct PlaceholderPage: View {
         }
         .padding(24)
     }
+}
+
+/// Shown if a sheet's task disappeared; closes itself.
+struct MissingSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View { Text("—").padding(40).onAppear { dismiss() } }
 }

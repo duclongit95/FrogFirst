@@ -52,6 +52,7 @@ struct QuadrantBox: View {
                     ForEach(tasks) { t in
                         HStack(spacing: 4) {
                             TaskRow(task: t, board: board, showQuadrant: false, compact: true)
+                                .draggable(t.uid)
                             if t.quadrant != nil {
                                 Button { t.quadrant = nil; store.touch(t) } label: { Image(systemName: "arrow.uturn.backward") }
                                     .buttonStyle(.borderless).help(l.t("quadrant.resetAuto"))
@@ -63,7 +64,6 @@ struct QuadrantBox: View {
                                 Button(l.t("matrix.delegateAI")) { ui.delegateTask = t.uid }.controlSize(.small)
                             }
                         }
-                        .draggable(t.uid)
                     }
                     if tasks.isEmpty { EmptyHint(text: l.t("matrix.empty")) }
                 }
