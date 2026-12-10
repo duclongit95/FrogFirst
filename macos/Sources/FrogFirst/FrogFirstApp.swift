@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import SwiftData
 
 @main
 struct FrogFirstApp: App {

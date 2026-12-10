@@ -20,7 +20,7 @@ mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN" "$OUT/Contents/MacOS/$APP_NAME"
 
 # App icon from the web logo PNG
-ICON_SRC=../frontend/public/icons/icon-512.png
+ICON_SRC=Resources/AppIcon-1024src.png
 if [ -f "$ICON_SRC" ]; then
   ICONSET=$(mktemp -d)/AppIcon.iconset; mkdir -p "$ICONSET"
   for s in 16 32 128 256 512; do
