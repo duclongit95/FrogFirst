@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(UIState.self) private var ui
     @Query private var tasks: [TaskItem]
     @Query private var goals: [GoalItem]
+    @State private var shortcuts = Shortcuts()
 
     var body: some View {
         @Bindable var ui = ui
@@ -17,6 +18,7 @@ struct ContentView: View {
             } detail: {
                 detail
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .safeAreaInset(edge: .top, spacing: 0) { EveningBanner() }
                     .safeAreaInset(edge: .bottom, spacing: 0) { TimerBar() }
                     .inspector(isPresented: Binding(get: { ui.inspected != nil }, set: { if !$0 { ui.inspected = nil } })) {
                         if let id = ui.inspected, let t = tasks.first(where: { $0.uid == id }) {
@@ -34,6 +36,8 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: ui.frogMode)
         .sheet(item: $ui.newTask) { req in NewTaskSheet(request: req) }
+        .sheet(isPresented: $ui.showShortcuts) { ShortcutHelp() }
+        .onAppear { shortcuts.install(ui: ui, store: store) }
         .sheet(isPresented: Binding(get: { ui.delegateTask != nil }, set: { if !$0 { ui.delegateTask = nil } })) {
             if let id = ui.delegateTask, let t = tasks.first(where: { $0.uid == id }) { DelegateSheet(task: t) }
         }
@@ -57,6 +61,7 @@ struct ContentView: View {
         case .pomodoro: PomodoroView()
         case .ai: AiHubView()
         case .ideas: IdeasView()
+        case .week: WeekView()
         case .settings: SettingsView()
         case let p: PlaceholderPage(page: p)
         }
@@ -95,6 +100,7 @@ struct Sidebar: View {
                 }
                 .help(l.t("common.language"))
                 Spacer()
+                Button("?") { ui.showShortcuts = true }.help(l.t("keys.title"))
             }
             .padding(12)
         }

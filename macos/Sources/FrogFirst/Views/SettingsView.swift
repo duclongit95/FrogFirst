@@ -63,6 +63,16 @@ struct SettingsView: View {
                     }
                     .padding(6)
                 }
+                GroupBox(l.t("settings.evening")) {
+                    Form {
+                        Toggle(l.t("evening.enabled"), isOn: $store.settings.eveningReminder)
+                        LabeledContent(l.t("evening.time")) {
+                            HMField(value: Binding(get: { store.settings.eveningReminderTime },
+                                                   set: { if let v = $0 { store.settings.eveningReminderTime = v } }))
+                        }
+                    }
+                    .padding(6)
+                }
                 GroupBox(l.t("settings.pomodoro")) {
                     Form {
                         Stepper("\(l.t("settings.pomoWork")): \(store.settings.pomodoroWork)", value: $store.settings.pomodoroWork, in: 1...120)
