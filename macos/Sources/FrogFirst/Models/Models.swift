@@ -118,6 +118,34 @@ import FrogCore
     init(uid: String = Backup.newId(), title: String) { self.uid = uid; self.title = title }
 }
 
+/// One version of the AI day plan for a date.
+@Model final class AIPlanItem {
+    @Attribute(.unique) var uid: String
+    var date: String
+    var version: Int = 1
+    var status: String = "generating" // generating | ready | failed | accepted | superseded | cancelled
+    var trigger: String = "manual" // manual | auto | regenerate
+    var agent: String = "claude"
+    var note: String = ""
+    var feedback: String = ""
+    var basedOn: String?
+    var prompt: String = ""
+    var raw: String = ""
+    var planData: Data?
+    var keysData: Data?
+    var error: String = ""
+    var hint: String = ""
+    var startedAt: Date = Date()
+    var finishedAt: Date?
+    var acceptedAt: Date?
+
+    init(uid: String = Backup.newId(), date: String) { self.uid = uid; self.date = date }
+
+    var plan: DayPlan? { planData.flatMap { try? JSONDecoder().decode(DayPlan.self, from: $0) } }
+    var keys: PlanKeys? { keysData.flatMap { try? JSONDecoder().decode(PlanKeys.self, from: $0) } }
+}
+
 enum Schema1 {
-    static let models: [any PersistentModel.Type] = [GoalItem.self, TaskItem.self, TimeLogItem.self, AgentRunItem.self, IdeaItem.self]
+    static let models: [any PersistentModel.Type] = [GoalItem.self, TaskItem.self, TimeLogItem.self, AgentRunItem.self, IdeaItem.self,
+                                                     AIPlanItem.self]
 }

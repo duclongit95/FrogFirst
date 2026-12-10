@@ -26,6 +26,9 @@ struct TaskInspector: View {
                 TextField(l.t("task.title"), text: $task.title, axis: .vertical)
                     .font(.title3.weight(.semibold)).textFieldStyle(.plain)
                 actions
+                AiButtons(label: { l.t("task.aiAssist", ["ai": $0]) }, action: { ui.assist = AssistRequest(taskId: task.uid, agent: $0) },
+                          prominent: false)
+                    .controlSize(.small)
                 if let a {
                     HStack(spacing: 6) {
                         Chip(text: "\(l.t("task.value")) \(String(format: "%.2f", a.value))", color: Theme.orange)
@@ -137,18 +140,22 @@ struct TaskInspector: View {
 
     private var actions: some View {
         let running = store.runningLog?.taskId == task.uid
-        return HStack(spacing: 6) {
+        return VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 6) {
             Button(task.status == .done ? l.t("task.reopen") : "✓ " + l.t("task.markDone")) { store.setDone(task, task.status != .done) }
             Button(task.frogDate == board.today ? l.t("task.unsetFrog") : "🐸") {
                 if task.frogDate == board.today { store.unsetFrog(task) } else { store.setFrog(task, date: board.today) }
             }
             .help(l.t("task.setFrog"))
             Button(l.t("task.frogMode")) { ui.frogMode = task.uid }
+          }
+          HStack(spacing: 6) {
             Button(running ? "⏹ " + l.t("task.stopTimer") : "⏱ " + l.t("task.startTimer")) {
                 if running { store.stopTimer() } else { store.startTimer(task: task) }
             }
             Button("🍅") { pomo.start(task: task) }.help(l.t("pomo.start"))
             Button("🤖 " + l.t("task.delegate")) { ui.delegateTask = task.uid }
+          }
         }
         .controlSize(.small)
     }

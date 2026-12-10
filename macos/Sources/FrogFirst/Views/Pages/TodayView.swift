@@ -128,8 +128,19 @@ struct FrogHero: View {
     }
 }
 
-/// Placeholder for the ✨ AI review card (phase 5).
+/// ✨ AI review card, or the "nothing left" card that leads to 💡 ideas.
 struct AIPlanSlot: View {
+    @Environment(UIState.self) private var ui
     @Environment(L10n.self) private var l
-    var body: some View { EmptyView() }
+    @Query private var tasks: [TaskItem]
+    var body: some View {
+        if !tasks.isEmpty && !tasks.contains(where: { $0.parentId == nil && $0.status.isOpen }) {
+            Card(accent: Theme.orange.opacity(0.6)) {
+                Text(l.t("ideas.todayTitle")).font(.headline)
+                Text(l.t("ideas.todayText"))
+                Button(l.t("ideas.todayBtn")) { ui.page = .ideas }.buttonStyle(.borderedProminent).tint(Theme.orange)
+            }
+        }
+        AIPlanCard()
+    }
 }

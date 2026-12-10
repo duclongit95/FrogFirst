@@ -37,6 +37,9 @@ struct ContentView: View {
         .sheet(isPresented: Binding(get: { ui.delegateTask != nil }, set: { if !$0 { ui.delegateTask = nil } })) {
             if let id = ui.delegateTask, let t = tasks.first(where: { $0.uid == id }) { DelegateSheet(task: t) }
         }
+        .sheet(item: $ui.assist) { req in
+            if let t = tasks.first(where: { $0.uid == req.taskId }) { AssistSheet(task: t, agent: req.agent) }
+        }
         .sheet(isPresented: Binding(get: { ui.viewRun != nil }, set: { if !$0 { ui.viewRun = nil } })) {
             if let id = ui.viewRun { RunViewer(runId: id) }
         }
@@ -53,6 +56,7 @@ struct ContentView: View {
         case .reports: ReportsView()
         case .pomodoro: PomodoroView()
         case .ai: AiHubView()
+        case .ideas: IdeasView()
         case .settings: SettingsView()
         case let p: PlaceholderPage(page: p)
         }

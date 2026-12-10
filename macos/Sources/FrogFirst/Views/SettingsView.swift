@@ -50,6 +50,19 @@ struct SettingsView: View {
                     }
                     .padding(6)
                 }
+                GroupBox(l.t("settings.claude")) {
+                    Form {
+                        Toggle(l.t("claude.auto"), isOn: $store.settings.aiPlanAuto)
+                        LabeledContent(l.t("claude.autoTime")) {
+                            HMField(value: Binding(get: { store.settings.aiPlanTime }, set: { if let v = $0 { store.settings.aiPlanTime = v } }))
+                        }
+                        TextField(l.t("claude.model"), text: $store.settings.aiPlanModel, prompt: Text(l.t("claude.modelPh")))
+                        Stepper("\(l.t("settings.capacity")): \(Fmt.minutes(store.settings.aiPlanCapacityMin))",
+                                value: $store.settings.aiPlanCapacityMin, in: 30...960, step: 30)
+                        CLICheck()
+                    }
+                    .padding(6)
+                }
                 GroupBox(l.t("settings.pomodoro")) {
                     Form {
                         Stepper("\(l.t("settings.pomoWork")): \(store.settings.pomodoroWork)", value: $store.settings.pomodoroWork, in: 1...120)

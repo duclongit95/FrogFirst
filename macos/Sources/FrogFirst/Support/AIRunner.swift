@@ -447,7 +447,12 @@ final class AIRunner {
 
     // MARK: think (read-only, empty folder) – used by plans, suggestions, ideas and the CLI check
 
-    func think(agentId: AgentId, prompt: String, model: String? = nil, timeout: TimeInterval = 15 * 60) async -> ThinkResult {
+    @ObservationIgnored private var thinking: [String: CLIProcess] = [:]
+
+    /// Kills a running think started with `key`.
+    func cancelThink(_ key: String) { thinking[key]?.kill() }
+
+    func think(agentId: AgentId, prompt: String, model: String? = nil, timeout: TimeInterval = 15 * 60, key: String? = nil) async -> ThinkResult {
         let started = Date()
         guard agentId.isCLI, let path = agent(agentId).path else {
             return ThinkResult(output: "", error: "\(agentId.displayName) is not available on this Mac", hint: "", ok: false, ms: 0)
@@ -464,6 +469,8 @@ final class AIRunner {
         }
         let args = CLIArgs.build(agent: agentId, allowWrite: false, model: model, plan: true, taskFile: taskFile, help: agent(agentId).help)
         let proc = CLIProcess(cmd: path, args: args, cwd: dir.path, env: environment)
+        if let key { thinking[key] = proc }
+        defer { if let key { thinking[key] = nil } }
         let code: Int32 = await withCheckedContinuation { cont in
             do {
                 try proc.run(stdin: agentId == .claude ? prompt : nil, timeout: timeout) { cont.resume(returning: $0) }

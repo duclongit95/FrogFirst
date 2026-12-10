@@ -482,6 +482,7 @@ enum Strings {
         "ai.scanned": "Quét lúc {t}",
         "ai.hubIntro": "FrogFirst gọi trực tiếp các CLI đã đăng nhập trên Mac (không cần Docker hay bridge).",
         "ai.copied": "Đã copy",
+        "settings.capacity": "Sức chứa mỗi ngày",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -964,6 +965,7 @@ enum Strings {
         "ai.scanned": "Scanned at {t}",
         "ai.hubIntro": "FrogFirst calls the signed-in CLIs on this Mac directly (no Docker or bridge needed).",
         "ai.copied": "Copied",
+        "settings.capacity": "Daily capacity",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],
