@@ -9,23 +9,55 @@ struct SettingsView: View {
     @State private var message: String?
     @State private var isError = false
     @State private var pendingImport: (url: URL, data: Data)?
+    @State private var confirmSampleDelete = false
+    @State private var newKra = ""
 
     var body: some View {
         @Bindable var store = store
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 PageHeader(page: .settings)
-                GroupBox(l.t("common.language")) {
-                    Picker(l.t("common.language"), selection: $store.settings.language) {
-                        Text("Tiếng Việt").tag("vi")
-                        Text("English").tag("en")
+                GroupBox(l.t("settings.general")) {
+                    Form {
+                        Picker(l.t("common.language"), selection: $store.settings.language) {
+                            Text("Tiếng Việt").tag("vi")
+                            Text("English").tag("en")
+                        }
+                        .pickerStyle(.segmented).frame(maxWidth: 380)
+                        Stepper("\(l.t("settings.urgentDays")): \(store.settings.urgentDays)", value: $store.settings.urgentDays, in: 0...30)
+                        Stepper("\(l.t("settings.focusMinutes")): \(store.settings.focusMinutes)", value: $store.settings.focusMinutes, in: 5...240, step: 5)
+                        LabeledContent(l.t("settings.workdayStart")) {
+                            HMField(value: Binding(get: { store.settings.workdayStart }, set: { if let v = $0 { store.settings.workdayStart = v } }))
+                        }
+                        LabeledContent(l.t("settings.keyAreas")) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(store.settings.keyAreas, id: \.self) { k in
+                                    HStack {
+                                        Text(k)
+                                        Button { store.settings.keyAreas.removeAll { $0 == k } } label: { Image(systemName: "minus.circle") }
+                                            .buttonStyle(.borderless)
+                                    }
+                                }
+                                TextField("+ KRA", text: $newKra).frame(width: 200).onSubmit {
+                                    let k = newKra.trimmingCharacters(in: .whitespaces)
+                                    if !k.isEmpty && !store.settings.keyAreas.contains(k) { store.settings.keyAreas.append(k) }
+                                    newKra = ""
+                                }
+                            }
+                        }
                     }
-                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 260)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(6)
+                    .padding(6)
                 }
                 dataBox
             }
             .padding(24)
+        }
+        .confirmationDialog(l.t("settings.sampleDeleteConfirm", ["tasks": store.sampleCounts.tasks, "goals": store.sampleCounts.goals]),
+                            isPresented: $confirmSampleDelete) {
+            Button(l.t("common.delete"), role: .destructive) {
+                let r = store.deleteSample()
+                show(l.t("settings.sampleDeleted", ["tasks": r.tasks, "goals": r.goals]), error: false)
+            }
         }
         .alert(l.t("settings.import"), isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } })) {
             Button(l.t("common.cancel"), role: .cancel) { pendingImport = nil }
@@ -45,6 +77,14 @@ struct SettingsView: View {
                     Button(l.t("settings.export")) { doExport() }
                     Button(l.t("settings.import")) { pickImport() }
                     Button("Finder") { NSWorkspace.shared.activateFileViewerSelecting([AppStore.supportDir]) }
+                }
+                Divider()
+                let sc = store.sampleCounts
+                HStack {
+                    Button(l.t("settings.sampleCreate")) { store.createSample(); show(l.t("settings.sampleCreated"), error: false) }
+                    if sc.tasks + sc.goals > 0 {
+                        Button(l.t("settings.sampleDelete", ["tasks": sc.tasks, "goals": sc.goals]), role: .destructive) { confirmSampleDelete = true }
+                    }
                 }
                 if let message {
                     Text(message).foregroundStyle(isError ? .red : .green).textSelection(.enabled)

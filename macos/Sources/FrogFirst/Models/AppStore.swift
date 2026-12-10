@@ -11,6 +11,9 @@ final class AppStore {
     var settings: BSettings { didSet { saveSettings() } }
     /// Bumped after bulk changes (import, delete) so views re-query.
     var revision = 0
+    /// Hooks set by feature controllers (Pomodoro) so task operations stay decoupled.
+    @ObservationIgnored var onTaskDone: ((String) -> Void)?
+    @ObservationIgnored var onManualTimerStart: (() -> Void)?
 
     static var supportDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

@@ -1,22 +1,52 @@
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
     @Environment(L10n.self) private var l
     @Environment(AppStore.self) private var store
-    @State private var page: Page? = .today
+    @Environment(UIState.self) private var ui
+    @Query private var tasks: [TaskItem]
+    @Query private var goals: [GoalItem]
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar(page: $page)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
-        } detail: {
-            Group {
-                switch page ?? .today {
-                case .settings: SettingsView()
-                case let p: PlaceholderPage(page: p)
-                }
+        @Bindable var ui = ui
+        ZStack {
+            NavigationSplitView {
+                Sidebar(page: $ui.page)
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
+            } detail: {
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { TimerBar() }
+                    .inspector(isPresented: Binding(get: { ui.inspected != nil }, set: { if !$0 { ui.inspected = nil } })) {
+                        if let id = ui.inspected, let t = tasks.first(where: { $0.uid == id }) {
+                            TaskInspector(task: t, board: Board(tasks: tasks, goals: goals, settings: store.settings))
+                                .id(id)
+                                .inspectorColumnWidth(min: 340, ideal: 400, max: 520)
+                        } else {
+                            Color.clear.onAppear { ui.inspected = nil }
+                        }
+                    }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if let id = ui.frogMode {
+                FrogModeView(taskId: id).transition(.opacity).zIndex(10)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: ui.frogMode)
+        .sheet(item: $ui.newTask) { req in NewTaskSheet(request: req) }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch ui.page ?? .today {
+        case .today: TodayView()
+        case .tasks: TasksView()
+        case .goals: GoalsView()
+        case .matrix: MatrixView()
+        case .pareto: ParetoView()
+        case .planning: PlanningView()
+        case .reports: ReportsView()
+        case .settings: SettingsView()
+        case let p: PlaceholderPage(page: p)
         }
     }
 }
@@ -24,6 +54,7 @@ struct ContentView: View {
 struct Sidebar: View {
     @Environment(L10n.self) private var l
     @Environment(AppStore.self) private var store
+    @Environment(UIState.self) private var ui
     @Binding var page: Page?
 
     var body: some View {
@@ -41,6 +72,11 @@ struct Sidebar: View {
                 }
             }
             .listStyle(.sidebar)
+            Button { ui.newTask = NewTaskRequest() } label: {
+                Text(l.t("common.newTask")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).tint(Theme.frog)
+            .padding(.horizontal, 12).padding(.top, 8)
             HStack {
                 Button(store.settings.language == "vi" ? "EN" : "VI") {
                     store.settings.language = store.settings.language == "vi" ? "en" : "vi"
