@@ -11,12 +11,12 @@ FrogFirst is now a single native SwiftUI app (`macos/`). The former web version
 
 ## Phases
 1. ✅ Foundation: SwiftPM package, FrogCore logic + tests, SwiftData models, JSON backup export/import, app shell, i18n vi/en.
-2. Main pages: Today, Tasks (+ drawer), Goals, Matrix, Pareto, Planning, Reports, Frog Mode, manual timer, sample data.
-3. Pomodoro + menu bar extra + notifications, launch at login.
-4. Native AI runner (claude / agy / Antigravity IDE), AI Hub, delegation, allowed folders.
-5. AI review & day plan, ✨ assist, 💡 ideas – every AI action offers Claude or Antigravity.
-6. Week calendar (time-blocking), evening reminder, keyboard shortcuts.
-7. Polish, README, full UI check.
+2. ✅ Main pages: Today, Tasks (+ drawer), Goals, Matrix, Pareto, Planning, Reports, Frog Mode, manual timer, sample data.
+3. ✅ Pomodoro + menu bar extra + notifications, launch at login.
+4. ✅ Native AI runner (claude / agy / Antigravity IDE), AI Hub, delegation, allowed folders.
+5. ✅ AI review & day plan, ✨ assist, 💡 ideas – every AI action offers Claude or Antigravity.
+6. ✅ Week calendar (time-blocking), evening reminder, keyboard shortcuts.
+7. ✅ Polish, README, full UI check.
 
 ## Formulas
 - value = impact / effort × goalWeight (P1 1.0, P2 1.25, P3 1.5, none 0.9) × abcdeWeight (A 1.5, B 1.15, C 0.8, D 0.6, E 0.3)

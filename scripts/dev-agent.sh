@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FrogFirst dev agent - lets the assistant run a FIXED whitelist of docker/bridge/swift commands
+# FrogFirst dev agent - lets the assistant run a FIXED whitelist of swift build/test/app commands
 # on this Mac by dropping a request file into logs/agent/. Nothing else can be executed.
 #
 #   ./scripts/dev-agent.sh        # keep it running in a Terminal tab; Ctrl+C to stop
@@ -10,28 +10,12 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 DIR=logs/agent
 mkdir -p "$DIR"
-SERVICES="backend frontend mongo"
 
 run_action() {
-  local action="$1" svc="${2:-}"
-  if [ -n "$svc" ] && ! [[ " $SERVICES " == *" $svc "* ]]; then echo "unknown service: $svc"; return 2; fi
+  local action="$1"
   case "$action" in
-    ps)       docker compose ps -a ;;
-    rebuild)  docker compose up -d --build $svc 2>&1 && sleep 6 && docker compose ps -a ;;
-    up)       docker compose up -d 2>&1 && docker compose ps -a ;;
-    restart)  docker compose restart $svc 2>&1 && docker compose ps -a ;;
-    logs)     docker compose logs --tail 150 --no-color $svc 2>&1 | grep -v '"c":"NETWORK"\|"c":"ACCESS"' ;;
-    health)   curl -s -m 5 http://127.0.0.1:${FROGFIRST_PORT:-8080}/api/health; echo ;;
-    bridge-status|bridge-start|bridge-stop|bridge-restart|bridge-logs)
-              if [ -x scripts/bridge.sh ]; then ./scripts/bridge.sh "${action#bridge-}" 2>&1; else echo "bridge.sh not available yet"; fi ;;
     env)      sw_vers; uname -m; xcode-select -p; xcodebuild -version 2>&1; swift --version 2>&1
               ls -d /Applications/Xcode*.app 2>&1; which claude agy 2>&1 ;;
-    backup-export)
-              mkdir -p logs/migration
-              f="logs/migration/frogfirst-backup-$(date +%Y%m%d-%H%M%S).json"
-              curl -sf -m 30 "http://127.0.0.1:${FROGFIRST_PORT:-8080}/api/data/backup" -o "$f" && ls -l "$f" ;;
-    web-down) docker compose down 2>&1; [ -x scripts/bridge.sh ] && ./scripts/bridge.sh uninstall 2>&1
-              ./scripts/bridge.sh stop 2>&1; docker compose ps -a ;;
     swift-build) (cd macos && swift build 2>&1 | grep -v '^\[' | tail -200; exit "${PIPESTATUS[0]}") ;;
     swift-test)  (cd macos && swift test 2>&1 | tail -200; exit "${PIPESTATUS[0]}") ;;
     app-bundle)  ./macos/scripts/make-app.sh 2>&1 | tail -80 ;;
