@@ -15,7 +15,7 @@ final class AppStore {
     @ObservationIgnored var onTaskDone: ((String) -> Void)?
     @ObservationIgnored var onManualTimerStart: (() -> Void)?
 
-    static var supportDir: URL {
+    nonisolated static var supportDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("FrogFirst", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

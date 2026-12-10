@@ -34,6 +34,12 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: ui.frogMode)
         .sheet(item: $ui.newTask) { req in NewTaskSheet(request: req) }
+        .sheet(isPresented: Binding(get: { ui.delegateTask != nil }, set: { if !$0 { ui.delegateTask = nil } })) {
+            if let id = ui.delegateTask, let t = tasks.first(where: { $0.uid == id }) { DelegateSheet(task: t) }
+        }
+        .sheet(isPresented: Binding(get: { ui.viewRun != nil }, set: { if !$0 { ui.viewRun = nil } })) {
+            if let id = ui.viewRun { RunViewer(runId: id) }
+        }
     }
 
     @ViewBuilder private var detail: some View {
@@ -46,6 +52,7 @@ struct ContentView: View {
         case .planning: PlanningView()
         case .reports: ReportsView()
         case .pomodoro: PomodoroView()
+        case .ai: AiHubView()
         case .settings: SettingsView()
         case let p: PlaceholderPage(page: p)
         }

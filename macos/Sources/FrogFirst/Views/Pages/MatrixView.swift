@@ -60,8 +60,7 @@ struct QuadrantBox: View {
                                 Button(l.t("matrix.archive")) { store.archive(t) }.controlSize(.small)
                             }
                             if q == .Q3 {
-                                Button(l.t("matrix.delegateAI")) { ui.open(t) }.controlSize(.small)
-                                    .help(l.t("common.phaseSoon", ["phase": 4]))
+                                Button(l.t("matrix.delegateAI")) { ui.delegateTask = t.uid }.controlSize(.small)
                             }
                         }
                         .draggable(t.uid)

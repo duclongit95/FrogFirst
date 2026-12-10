@@ -1,0 +1,174 @@
+import Foundation
+
+// Pure helpers for running AI CLIs: prompts, CLI arguments, allowed-folder checks, error hints.
+
+public enum AgentId: String, CaseIterable, Codable, Sendable {
+    case claude, agy, antigravity
+    public var isCLI: Bool { self != .antigravity }
+    public var displayName: String {
+        switch self {
+        case .claude: return "Claude Code"
+        case .agy: return "Antigravity CLI"
+        case .antigravity: return "Antigravity IDE"
+        }
+    }
+}
+
+public struct DelegateInput: Sendable {
+    public var title: String
+    public var description = ""
+    public var consequence = ""
+    public var keyArea = ""
+    public var abcde: Abcde?
+    public var dueDate: Date?
+    public var goalTitle: String?
+    public var goalDescription = ""
+    public var steps: [String] = []
+    public var note = ""
+    public var language = "vi"
+    public var allowWrite = false
+    public var workdir = ""
+    public init(title: String) { self.title = title }
+}
+
+public enum AIPrompt {
+    static let langName = ["vi": "Vietnamese (tiếng Việt)", "en": "English"]
+    public static func languageName(_ code: String) -> String { langName[code] ?? langName["vi"]! }
+
+    /// Prompt for delegating a task to an AI agent (title, goal, KRA, due, description, steps, consequence + rules).
+    public static func delegate(_ p: DelegateInput) -> String {
+        var l: [String] = ["# Task: \(p.title)", ""]
+        if let g = p.goalTitle { l.append("- Goal: \(g)" + (p.goalDescription.isEmpty ? "" : " — \(p.goalDescription)")) }
+        if !p.keyArea.isEmpty { l.append("- Key result area: \(p.keyArea)") }
+        if let d = p.dueDate { l.append("- Due: \(Day.ymd(d))") }
+        if let a = p.abcde { l.append("- Priority (ABCDE): \(a.rawValue)") }
+        if !p.consequence.isEmpty { l.append("- Consequence if not done: \(p.consequence)") }
+        let desc = p.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !desc.isEmpty { l += ["", "## Description", desc] }
+        if !p.steps.isEmpty {
+            l += ["", "## Steps"]
+            for (i, s) in p.steps.enumerated() { l.append("\(i + 1). \(s)") }
+        }
+        let note = p.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !note.isEmpty { l += ["", "## Additional instructions", note] }
+        l += ["", "## Rules"]
+        l.append("- Work only inside the working folder" + (p.workdir.isEmpty ? "" : " (\(p.workdir))") + ". Do not read or change anything outside it.")
+        l.append("- Never run destructive commands (rm -rf, git reset --hard, force push, dropping databases, deleting user data).")
+        l.append(p.allowWrite
+                 ? "- You may create and edit files in the working folder. Keep changes minimal and focused on this task."
+                 : "- Read-only: do NOT modify any files. Analyse and propose changes instead.")
+        l.append("- Finish with a short summary: what you did, what is left, and anything the user must check.")
+        l.append("- Reply in \(languageName(p.language)).")
+        return l.joined(separator: "\n")
+    }
+}
+
+public enum CLIArgs {
+    /// Arguments for a CLI run. The prompt is never on the command line: claude reads stdin,
+    /// agy is told to read `taskFile` (relative to the working folder).
+    public static func build(agent: AgentId, allowWrite: Bool, model: String?, plan: Bool, taskFile: String?,
+                             help: String = "", extra: [String] = []) -> [String] {
+        func supports(_ flag: String) -> Bool { help.isEmpty || help.contains(flag) }
+        var a: [String] = []
+        switch agent {
+        case .claude:
+            a += ["-p", "--output-format", "text"]
+            if let model, !model.isEmpty { a += ["--model", model] }
+            if allowWrite { a += ["--permission-mode", "acceptEdits"] }
+            else if supports("--disallowedTools") { a += ["--disallowedTools", "Edit", "Write", "NotebookEdit", "Bash"] }
+            if plan && supports("--no-session-persistence") { a.append("--no-session-persistence") }
+        case .agy:
+            if supports("--output-format") { a += ["--output-format", "text"] }
+            if let model, !model.isEmpty { a += ["--model", model] }
+            if allowWrite { a += ["--dangerously-skip-permissions"] + (supports("--sandbox") ? ["--sandbox"] : []) }
+            a += extra
+            a += ["-p", "Read the task file \(taskFile ?? ".frogfirst/task.md") in the current folder and carry it out. End with a short summary."]
+        case .antigravity:
+            break
+        }
+        return a
+    }
+}
+
+public enum WorkdirCheck: Equatable, Sendable {
+    case ok(String)
+    case outside(workdir: String, allowable: [String])
+    case denied(workdir: String, reason: String)
+    case missing(String)
+    case required
+}
+
+public enum PathRules {
+    /// Expands ~ and $VAR / ${VAR}, then standardizes (no symlink resolution: keep it pure).
+    public static func expand(_ raw: String, home: String, env: [String: String] = [:]) -> String {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s == "~" { s = home } else if s.hasPrefix("~/") { s = home + String(s.dropFirst(1)) }
+        if s.contains("$") {
+            let re = try! NSRegularExpression(pattern: #"\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?"#)
+            let ns = s as NSString
+            var out = ""; var last = 0
+            for m in re.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
+                out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+                let name = ns.substring(with: m.range(at: 1))
+                out += name == "HOME" ? (env["HOME"] ?? home) : (env[name] ?? "")
+                last = m.range.location + m.range.length
+            }
+            out += ns.substring(from: last)
+            s = out
+        }
+        guard s.hasPrefix("/") else { return s }
+        var std = (s as NSString).standardizingPath
+        while std.count > 1 && std.hasSuffix("/") { std.removeLast() }
+        return std
+    }
+
+    public static func isInside(_ path: String, _ root: String) -> Bool {
+        path == root || path.hasPrefix(root == "/" ? "/" : root + "/")
+    }
+
+    public static func deniedReason(_ p: String, home: String) -> String? {
+        if p == "/" || p == home { return "\(p) is too broad" }
+        let trees = ["/System", "/Library", "/Applications", "/usr", "/private", "/bin", "/sbin", "/etc", "/var",
+                     home + "/Library", home + "/.ssh", home + "/.aws", home + "/.kube", home + "/.gnupg", home + "/.azure"]
+        if let hit = trees.first(where: { isInside(p, $0) }) { return "\(hit) is protected" }
+        return nil
+    }
+
+    /// Validates a working folder against the allowed roots and the deny list.
+    public static func check(_ raw: String, roots: [String], home: String, exists: (String) -> Bool) -> WorkdirCheck {
+        guard !raw.trimmingCharacters(in: .whitespaces).isEmpty else { return .required }
+        let p = expand(raw, home: home)
+        if let why = deniedReason(p, home: home) { return .denied(workdir: p, reason: why) }
+        guard exists(p) else { return .missing(p) }
+        let allowed = roots.map { expand($0, home: home) }.filter { deniedReason($0, home: home) == nil }
+        guard allowed.contains(where: { isInside(p, $0) }) else { return .outside(workdir: p, allowable: allowed) }
+        return .ok(p)
+    }
+}
+
+public enum AIHints {
+    /// Recognises common CLI failures and suggests a fix.
+    public static func hint(agent: AgentId, text: String) -> String {
+        func has(_ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+        if agent == .claude && has("not logged in|please run /login|invalid api key|oauth token|authentication_error|\\b401\\b") {
+            return "💡 Claude CLI chưa đăng nhập: mở Terminal, chạy `claude` rồi `/login` (hoặc `claude setup-token`)."
+        }
+        if agent == .agy && has("not logged in|unauthori[sz]ed|\\b401\\b|sign in|authenticat|login") {
+            return "💡 Antigravity CLI chưa đăng nhập: chạy `agy` một lần trong Terminal và đăng nhập (hoặc mở Antigravity)."
+        }
+        if agent == .agy && has("quota|rate limit|\\b429\\b") { return "💡 Antigravity hết hạn mức: kiểm tra bằng `agy usage`." }
+        if has("No such file or directory|command not found|ENOENT") {
+            return "💡 Không tìm thấy CLI. Vào AI Hub bấm ↻ Quét lại AI."
+        }
+        if has("operation not permitted|EPERM") {
+            return "💡 macOS chặn truy cập file: cấp quyền Desktop/Documents hoặc Full Disk Access cho FrogFirst trong System Settings → Privacy & Security."
+        }
+        return ""
+    }
+
+    /// "exit code N: <last 4 lines>"
+    public static func exitError(code: Int32, output: String) -> String {
+        let tail = output.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\n").suffix(4).joined(separator: "\n")
+        return "exit code \(code): " + (tail.isEmpty ? "(no output)" : tail)
+    }
+}

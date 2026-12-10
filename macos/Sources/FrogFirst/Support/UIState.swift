@@ -9,6 +9,8 @@ final class UIState {
     var frogMode: String? // task uid in Frog Mode
     var newTask: NewTaskRequest?
     var showShortcuts = false
+    var delegateTask: String? // task uid for the "Giao cho AI" sheet
+    var viewRun: String? // AgentRun uid shown in the run viewer
 
     func open(_ t: TaskItem) { inspected = t.uid }
 }

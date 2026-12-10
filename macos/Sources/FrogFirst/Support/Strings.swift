@@ -474,6 +474,14 @@ enum Strings {
         "menu.startFrog": "🍅 Pomodoro cho con ếch",
         "pomo.noTask": "(không gắn việc)",
         "pomo.mode": "Chế độ",
+        "aiNote.claude": "Chạy `claude -p` (prompt qua stdin). Dùng cho giao việc, kế hoạch ngày, gợi ý và ý tưởng.",
+        "aiNote.agy": "Chạy `agy -p` trong thư mục làm việc; nhiệm vụ ghi ra .frogfirst/tasks/<run>.md. Khi được sửa file: --dangerously-skip-permissions --sandbox.",
+        "aiNote.antigravity": "Mở thư mục + file nhiệm vụ trong Antigravity và copy prompt. Hoàn tất khi có file <run>.result.md hoặc khi bạn dán kết quả.",
+        "ai.pathLabel": "Đường dẫn",
+        "ai.version": "Phiên bản",
+        "ai.scanned": "Quét lúc {t}",
+        "ai.hubIntro": "FrogFirst gọi trực tiếp các CLI đã đăng nhập trên Mac (không cần Docker hay bridge).",
+        "ai.copied": "Đã copy",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -948,6 +956,14 @@ enum Strings {
         "menu.startFrog": "🍅 Pomodoro for the frog",
         "pomo.noTask": "(no task)",
         "pomo.mode": "Mode",
+        "aiNote.claude": "Runs `claude -p` (prompt via stdin). Used for delegation, day plans, suggestions and ideas.",
+        "aiNote.agy": "Runs `agy -p` in the working folder; the task is written to .frogfirst/tasks/<run>.md. Write runs: --dangerously-skip-permissions --sandbox.",
+        "aiNote.antigravity": "Opens the folder + task file in Antigravity and copies the prompt. Completes when <run>.result.md appears or you paste the answer.",
+        "ai.pathLabel": "Path",
+        "ai.version": "Version",
+        "ai.scanned": "Scanned at {t}",
+        "ai.hubIntro": "FrogFirst calls the signed-in CLIs on this Mac directly (no Docker or bridge needed).",
+        "ai.copied": "Copied",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],

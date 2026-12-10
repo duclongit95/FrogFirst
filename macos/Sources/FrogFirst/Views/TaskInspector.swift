@@ -7,6 +7,7 @@ struct TaskInspector: View {
     @Environment(AppStore.self) private var store
     @Environment(UIState.self) private var ui
     @Environment(L10n.self) private var l
+    @Environment(PomodoroController.self) private var pomo
     @Bindable var task: TaskItem
     let board: Board
     @State private var newSub = ""
@@ -106,6 +107,7 @@ struct TaskInspector: View {
                         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
                 }
                 subtasks
+                AiHistory(taskId: task.uid)
                 Divider()
                 HStack {
                     Button(l.t("task.archive")) { store.archive(task) }
@@ -145,6 +147,8 @@ struct TaskInspector: View {
             Button(running ? "⏹ " + l.t("task.stopTimer") : "⏱ " + l.t("task.startTimer")) {
                 if running { store.stopTimer() } else { store.startTimer(task: task) }
             }
+            Button("🍅") { pomo.start(task: task) }.help(l.t("pomo.start"))
+            Button("🤖 " + l.t("task.delegate")) { ui.delegateTask = task.uid }
         }
         .controlSize(.small)
     }

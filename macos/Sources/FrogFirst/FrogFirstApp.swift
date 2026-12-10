@@ -6,6 +6,7 @@ import SwiftData
 struct FrogFirstApp: App {
     @State private var store: AppStore
     @State private var pomo: PomodoroController
+    @State private var ai: AIRunner
     @State private var l10n = L10n()
     @State private var ui = UIState()
 
@@ -13,6 +14,7 @@ struct FrogFirstApp: App {
         let store = AppStore()
         _store = State(initialValue: store)
         _pomo = State(initialValue: PomodoroController(store: store))
+        _ai = State(initialValue: AIRunner(store: store))
         // Needed when launched as a bare SwiftPM executable (`swift run`); harmless inside the .app bundle.
         NSApplication.shared.setActivationPolicy(.regular)
     }
@@ -24,6 +26,7 @@ struct FrogFirstApp: App {
                 .environment(l10n)
                 .environment(ui)
                 .environment(pomo)
+                .environment(ai)
                 .modelContainer(store.container)
                 .onAppear { l10n.language = store.settings.language }
                 .onChange(of: store.settings.language) { _, v in l10n.language = v }

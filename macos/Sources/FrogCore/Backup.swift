@@ -124,6 +124,7 @@ public struct BSettings: Equatable, Sendable {
     public var ideaComputerOnly = true
     public var ideaAnonymous = true
     public var ideaCapital = "Có thể bỏ thêm vốn nếu đáng"
+    public var allowedRoots = ["~/Desktop/Projects"]
     public init() {}
 
     /// JSON-ready dictionary (same keys as the web version).
@@ -136,7 +137,7 @@ public struct BSettings: Equatable, Sendable {
             "aiPlanAuto": aiPlanAuto, "aiPlanTime": aiPlanTime, "aiPlanModel": aiPlanModel, "aiPlanCapacityMin": aiPlanCapacityMin,
             "workdayStart": workdayStart, "eveningReminder": eveningReminder, "eveningReminderTime": eveningReminderTime,
             "ideaProfile": ideaProfile, "ideaKeyArea": ideaKeyArea, "ideaComputerOnly": ideaComputerOnly,
-            "ideaAnonymous": ideaAnonymous, "ideaCapital": ideaCapital,
+            "ideaAnonymous": ideaAnonymous, "ideaCapital": ideaCapital, "allowedRoots": allowedRoots,
         ]
     }
 
@@ -359,6 +360,7 @@ public enum Backup {
         s.ideaComputerOnly = J.bool(d["ideaComputerOnly"]) ?? def.ideaComputerOnly
         s.ideaAnonymous = J.bool(d["ideaAnonymous"]) ?? def.ideaAnonymous
         s.ideaCapital = J.str(d["ideaCapital"]) ?? def.ideaCapital
+        if d["allowedRoots"] is [Any] { s.allowedRoots = J.strings(d["allowedRoots"]) }
         return s
     }
 
