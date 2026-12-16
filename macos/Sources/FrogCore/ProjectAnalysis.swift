@@ -157,3 +157,33 @@ public extension ProjectAI {
         ] as [String?]).compactMap { $0 }.joined(separator: "\n\n")
     }
 }
+
+// MARK: describe a project (fill description + notes & conventions from the folder)
+
+public extension ProjectAI {
+    static func describePrompt(projectName: String, folder: String, risk: String, digest: String,
+                               existingDescription: String, existingNotes: String, language: String) -> String {
+        [
+            "Read this project (you may read any file in the current folder; do not change files or run commands) and write two things for my project manager app. Write in \(lang(language)); commands, paths and identifiers stay in English.",
+            "1. \"description\": 1–2 sentences: what the project is and who/what it is for.",
+            "2. \"notes\": the project's notes & conventions in Markdown. AI agents read this before every task, so be concrete and only state what you can confirm from the files. Use these sections (skip one if nothing applies):",
+            "   ## Tổng quan / Overview (purpose, current state) · ## Công nghệ / Stack (languages, frameworks, versions) · ## Build, test & chạy / Build, test & run (exact commands) · ## Cấu trúc thư mục / Layout (main folders and what they hold) · ## Quy ước / Conventions (naming, style, language of code/comments/UI, commit rules, patterns to follow) · ## An toàn / Safety (secrets, files and systems never to touch, risky operations).",
+            "   Keep it under 60 lines. Never include secret values.",
+            "If existing text is given, keep everything in it that is still correct (especially rules I wrote myself) and improve/complete it rather than replacing it.",
+            "Reply with ONLY this JSON: { \"description\": \"\", \"notes\": \"\" }",
+            "", "## Project: \(projectName)", "Folder: \(folder)", "Risk level: \(risk)",
+            "", "## Existing description", existingDescription.isEmpty ? "(none)" : existingDescription,
+            "", "## Existing notes & conventions", existingNotes.isEmpty ? "(none)" : existingNotes,
+            "", "## Folder snapshot", digest.isEmpty ? "(not available)" : digest,
+        ].joined(separator: "\n")
+    }
+
+    /// Returns (description, notes) cleaned and with secrets masked.
+    static func normalizeDescribe(_ raw: [String: Any]) -> (description: String, notes: String) {
+        let d = Secrets.redact(AIPlanLogic.str(raw["description"], 600)).0
+        var n = (raw["notes"] as? String) ?? ""
+        n = stripFence(n).trimmingCharacters(in: .whitespacesAndNewlines)
+        n = Secrets.redact(ContextFiles.clip(n, 8000)).0
+        return (d, n)
+    }
+}

@@ -52,3 +52,15 @@ import Testing
     #expect(a.frog == 1)
     #expect(ProjectAI.normalizeAnalysis([:]).frog == nil)
 }
+
+@Test func describePromptAndNormalize() {
+    let p = ProjectAI.describePrompt(projectName: "FrogFirst", folder: "~/x", risk: "internal", digest: "Package.swift",
+                                     existingDescription: "", existingNotes: "- Commit in English", language: "vi")
+    #expect(p.contains("Commit in English"))
+    #expect(p.contains("Vietnamese"))
+    let r = ProjectAI.normalizeDescribe(["description": "App quản lý việc", "notes": "```markdown\n## Stack\n- Swift\napi_key = abcdef123456\n```"])
+    #expect(r.description == "App quản lý việc")
+    #expect(r.notes.hasPrefix("## Stack"))
+    #expect(!r.notes.contains("abcdef123456"))
+    #expect(ProjectAI.normalizeDescribe([:]).notes.isEmpty)
+}

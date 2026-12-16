@@ -187,6 +187,7 @@ enum FolderActions {
 struct ProjectOverviewTab: View {
     @Environment(AppStore.self) private var store
     @Environment(AIRunner.self) private var ai
+    @Environment(ProjectBrain.self) private var brain
     @Environment(UIState.self) private var ui
     @Environment(L10n.self) private var l
     @Bindable var project: ProjectItem
@@ -201,7 +202,20 @@ struct ProjectOverviewTab: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
                     Card {
-                        SectionTitle(text: l.t("proj.desc"))
+                        HStack {
+                            SectionTitle(text: l.t("proj.desc"))
+                            Spacer()
+                            AiButtons(label: { l.t("proj.describe", ["ai": $0]) }, action: { brain.describe(project, agent: $0) },
+                                      disabled: brain.isBusy(project) || brain.usableFolder(project) == nil, prominent: false)
+                                .controlSize(.small)
+                        }
+                        if brain.usableFolder(project) == nil {
+                            Text(l.t("proj.describeNeedsFolder")).font(.caption).foregroundStyle(.secondary)
+                        } else if project.details.isEmpty && project.notes.isEmpty && !brain.isBusy(project) {
+                            Text(l.t("proj.describeHint")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if brain.busy[project.uid]?.what == "describe" || brain.errors[project.uid] != nil { BrainBusy(project: project) }
+                        if let d = brain.describeProposal[project.uid] { DescribeProposalView(project: project, proposal: d) }
                         TextField("", text: $project.details, axis: .vertical).lineLimit(2...5).textFieldStyle(.roundedBorder)
                         HStack {
                             Text(l.t("proj.notes")).font(.subheadline.bold())
@@ -229,7 +243,11 @@ struct ProjectOverviewTab: View {
                         LabeledContent(l.t("proj.folder")) {
                             HStack {
                                 TextField("~/Desktop/Projects/…", text: $project.folder).font(.caption.monospaced()).textFieldStyle(.roundedBorder)
-                                Button(l.t("ai.pick")) { if let f = ai.pickFolder(start: project.folder.isEmpty ? store.settings.defaultWorkdir : project.folder) { project.folder = f } }
+                                Button(l.t("ai.pick")) {
+                                    if let f = ai.pickFolder(start: project.folder.isEmpty ? store.settings.defaultWorkdir : project.folder) {
+                                        project.folder = f; store.save(); brain.autoDescribeIfEmpty(project)
+                                    }
+                                }
                                     .controlSize(.small)
                             }
                         }
@@ -289,6 +307,7 @@ struct ProjectOverviewTab: View {
                 .frame(width: 380)
             }
         }
+        .onAppear { brain.autoDescribeIfEmpty(project) }
         .onDisappear { project.updatedAt = Date(); store.save() }
     }
 
@@ -299,6 +318,51 @@ struct ProjectOverviewTab: View {
         guard panel.runModal() == .OK else { return }
         for u in panel.urls where !project.attachments.contains(u.path) { project.attachments.append(u.path) }
         store.save()
+    }
+}
+
+/// AI proposal for description + notes when the fields already had text: preview and apply.
+struct DescribeProposalView: View {
+    @Environment(ProjectBrain.self) private var brain
+    @Environment(L10n.self) private var l
+    let project: ProjectItem
+    let proposal: (description: String, notes: String)
+    @State private var useDesc = true
+    @State private var useNotes = true
+    @State private var showDiff = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("✨ " + l.t("proj.describeProposal")).font(.subheadline.bold())
+            if !proposal.description.isEmpty {
+                Toggle(isOn: $useDesc) { Text(proposal.description).font(.callout) }.toggleStyle(.checkbox)
+            }
+            if !proposal.notes.isEmpty {
+                Toggle(l.t("proj.describeNotes"), isOn: $useNotes).toggleStyle(.checkbox)
+                Picker("", selection: $showDiff) { Text(l.t("proj.preview")).tag(false); Text(l.t("proj.diff")).tag(true) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 200)
+                ScrollView {
+                    if showDiff {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(ProjectAI.lineDiff(project.notes, proposal.notes).enumerated()), id: \.offset) { _, line in
+                                Text(line).font(.caption.monospaced())
+                                    .foregroundStyle(line.hasPrefix("+ ") ? Color.green : line.hasPrefix("- ") ? Color.red : Color.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    } else { MarkdownView(text: proposal.notes) }
+                }
+                .padding(8).frame(maxHeight: 320)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+            }
+            HStack {
+                Button(l.t("proj.describeApply")) { brain.applyDescribe(project, proposal, description: useDesc, notes: useNotes) }
+                    .buttonStyle(.borderedProminent).tint(Theme.aiPurple).disabled(!useDesc && !useNotes)
+                Button(l.t("proj.describeDiscard")) { brain.describeProposal[project.uid] = nil }
+            }
+        }
+        .padding(10)
+        .background(Theme.aiPurple.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
     }
 }
 

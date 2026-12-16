@@ -147,6 +147,52 @@ final class ProjectBrain {
         return n
     }
 
+    // MARK: describe: fill description + notes from the folder
+
+    /// Proposal waiting for approval when the fields already had text.
+    var describeProposal: [String: (description: String, notes: String)] = [:]
+    /// Projects already auto-described in this session (avoid retry loops).
+    @ObservationIgnored private var autoDescribed: Set<String> = []
+
+    func describe(_ p: ProjectItem, agent: AgentId) {
+        begin(p, "describe", agent)
+        Task {
+            let i = await input(p, request: "", target: .claudeCode)
+            let prompt = ProjectAI.describePrompt(projectName: p.name, folder: p.folder, risk: p.risk, digest: i.digest,
+                                                  existingDescription: p.details, existingNotes: i.notes, language: language)
+            let r = await ai.think(agentId: agent, prompt: prompt, key: p.uid, cwd: usableFolder(p))
+            guard busy[p.uid] != nil else { return }
+            guard r.ok, let raw = try? AIPlanLogic.extractJSON(r.output) else {
+                end(p, error: r.ok ? "No JSON in the answer.\n\n" + String(r.output.suffix(1200)) : r.error + (r.hint.isEmpty ? "" : "\n" + r.hint)); return
+            }
+            let d = ProjectAI.normalizeDescribe(raw)
+            guard !d.notes.isEmpty || !d.description.isEmpty else { end(p, error: "The AI returned nothing."); return }
+            let empty = p.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && p.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if empty { applyDescribe(p, d) } else { describeProposal[p.uid] = d }
+            end(p)
+        }
+    }
+
+    func applyDescribe(_ p: ProjectItem, _ d: (description: String, notes: String), description: Bool = true, notes: Bool = true) {
+        if description && !d.description.isEmpty { p.details = d.description }
+        if notes && !d.notes.isEmpty { p.notes = d.notes }
+        p.updatedAt = Date()
+        describeProposal[p.uid] = nil
+        store.addLog(p.uid, kind: "note", title: "📝 " + (language == "en" ? "Description & conventions from the folder" : "Mô tả & quy ước từ thư mục"), body: d.description)
+        store.save()
+    }
+
+    /// Fills an empty project automatically once a usable folder is set (Claude, else Antigravity).
+    func autoDescribeIfEmpty(_ p: ProjectItem) {
+        guard !autoDescribed.contains(p.uid), busy[p.uid] == nil, usableFolder(p) != nil,
+              p.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              p.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let agent: AgentId? = ai.agent(.claude).available ? .claude : (ai.agent(.agy).available ? .agy : nil)
+        guard let agent else { return }
+        autoDescribed.insert(p.uid)
+        describe(p, agent: agent)
+    }
+
     // MARK: analyse a request → next tasks
 
     /// Latest analysis log uid per project while it is being shown.

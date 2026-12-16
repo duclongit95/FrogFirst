@@ -659,6 +659,15 @@ enum Strings {
         "an.toPrompt": "✍️ Soạn prompt",
         "an.toPromptHelp": "Mở tab Soạn prompt với việc này để giao cho AI",
         "an.consequence": "Nếu không làm: ",
+        "proj.describe": "Đọc dự án bằng {ai}",
+        "pc.what.describe": "đọc dự án, viết mô tả & quy ước",
+        "proj.describeNeedsFolder": "Chọn thư mục dự án (bên phải) để AI tự đọc và điền mô tả, ghi chú & quy ước.",
+        "proj.describeHint": "Đang trống — AI sẽ tự đọc thư mục và điền giúp bạn.",
+        "proj.describeProposal": "AI đề xuất mô tả & quy ước mới",
+        "proj.describeNotes": "Thay ghi chú & quy ước bằng bản mới",
+        "proj.diff": "So sánh",
+        "proj.describeApply": "✓ Áp dụng",
+        "proj.describeDiscard": "Bỏ",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -1318,6 +1327,15 @@ enum Strings {
         "an.toPrompt": "✍️ Prompt",
         "an.toPromptHelp": "Open the Compose tab with this task to hand it to an AI",
         "an.consequence": "If not done: ",
+        "proj.describe": "Read project with {ai}",
+        "pc.what.describe": "reading the project, writing description & conventions",
+        "proj.describeNeedsFolder": "Pick the project folder (right) so the AI can read it and fill the description, notes & conventions.",
+        "proj.describeHint": "Empty — the AI will read the folder and fill these in.",
+        "proj.describeProposal": "AI proposal for description & conventions",
+        "proj.describeNotes": "Replace notes & conventions with the new version",
+        "proj.diff": "Diff",
+        "proj.describeApply": "✓ Apply",
+        "proj.describeDiscard": "Discard",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],
