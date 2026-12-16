@@ -218,6 +218,8 @@ import FrogCore
     var body: String = ""
     /// Raw AI JSON (analysis entries) so the result can be shown again later.
     var raw: String = ""
+    /// Analysis entries: "" pending | "applied" | "superseded".
+    var state: String = ""
     var runId: String?
     var createdAt: Date = Date()
     init(uid: String = Backup.newId(), projectId: String) { self.uid = uid; self.projectId = projectId }

@@ -215,6 +215,7 @@ final class ProjectBrain {
                 let title = "🧭 " + String(request.split(separator: "\n").first?.prefix(80) ?? "")
                 let log = store.addLog(p.uid, kind: "analysis", title: title, body: ProjectAI.analysisMarkdown(a, request: request, language: language))
                 log.raw = r.output
+                if let previous, previous.state != "applied" { previous.state = "superseded" }
                 store.save()
                 analysisLog[p.uid] = log.uid
                 end(p)
@@ -234,7 +235,13 @@ final class ProjectBrain {
 
     /// Creates the picked tasks (with steps as sub-tasks), optional frog for today and missing milestones.
     @discardableResult
-    func createFromAnalysis(_ p: ProjectItem, _ a: Analysis, picked: Set<Int>, frogToday: Bool, milestones: Bool) -> Int {
+    func deleteAnalysis(_ log: ProjectLogItem) {
+        if analysisLog[log.projectId] == log.uid { analysisLog[log.projectId] = nil }
+        store.context.delete(log)
+        store.save()
+    }
+
+    func createFromAnalysis(_ p: ProjectItem, _ a: Analysis, picked: Set<Int>, frogToday: Bool, milestones: Bool, log: ProjectLogItem? = nil) -> Int {
         var made: [Int: TaskItem] = [:]
         let vi = language != "en"
         if milestones {
@@ -262,6 +269,7 @@ final class ProjectBrain {
             made[i] = t
         }
         if frogToday, let f = a.frog, let t = made[f] { store.setFrog(t, date: Day.ymd()) }
+        if let log, !made.isEmpty { log.state = "applied" }
         store.save()
         if !made.isEmpty {
             store.addLog(p.uid, kind: "note", title: "➕ \(made.count) task(s)",

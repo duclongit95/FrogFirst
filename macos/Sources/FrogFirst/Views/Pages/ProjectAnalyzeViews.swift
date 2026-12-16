@@ -11,10 +11,13 @@ struct ProjectAnalyzeTab: View {
     @Query(sort: \ProjectLogItem.createdAt, order: .reverse) private var logs: [ProjectLogItem]
     @State private var request = ""
     @State private var shownId: String?
+    @State private var hidden = false
 
     var body: some View {
         let history = logs.filter { $0.projectId == project.uid && $0.kind == "analysis" && !$0.raw.isEmpty }
-        let current = (shownId ?? brain.analysisLog[project.uid]).flatMap { id in history.first { $0.uid == id } } ?? history.first
+        let current: ProjectLogItem? = hidden ? nil
+            : (shownId ?? brain.analysisLog[project.uid]).flatMap { id in history.first { $0.uid == id } }
+                ?? history.first.flatMap { $0.state == "superseded" ? nil : $0 }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -23,7 +26,9 @@ struct ProjectAnalyzeTab: View {
                     if !history.isEmpty {
                         Menu(l.t("an.history", ["n": history.count])) {
                             ForEach(history.prefix(20)) { h in
-                                Button(Day.ymd(h.createdAt) + " · " + h.title) { shownId = h.uid }
+                                Button(Day.ymd(h.createdAt) + " · " + h.title + (h.state.isEmpty ? "" : " · " + l.t("an.state.\(h.state)"))) {
+                                    shownId = h.uid; hidden = false
+                                }
                             }
                         }
                         .frame(width: 200)
@@ -40,13 +45,15 @@ struct ProjectAnalyzeTab: View {
                     if brain.usableFolder(project) == nil { Text("⚠ " + l.t("an.noFolder")).font(.caption).foregroundStyle(.orange) }
                     Spacer()
                     AiButtons(label: { l.t("an.analyze", ["ai": $0]) }, action: { id in
-                        shownId = nil
+                        shownId = nil; hidden = false
                         brain.analyze(project, request: request.trimmingCharacters(in: .whitespacesAndNewlines), agent: id)
                     }, disabled: request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || brain.isBusy(project))
                 }
                 BrainBusy(project: project)
                 if let current, let a = brain.analysis(current) {
-                    AnalysisResultView(project: project, log: current, analysis: a, request: requestOf(current))
+                    AnalysisResultView(project: project, log: current, analysis: a, request: requestOf(current),
+                                       onRegenerate: { shownId = nil; hidden = false },
+                                       onDelete: { shownId = nil; hidden = true; brain.deleteAnalysis(current) })
                         .id(current.uid)
                 }
             }
@@ -71,7 +78,12 @@ struct AnalysisResultView: View {
     let log: ProjectLogItem
     let analysis: Analysis
     let request: String
+    var onRegenerate: () -> Void = {}
+    var onDelete: () -> Void = {}
     @Query private var tasks: [TaskItem]
+    @State private var showRegenerate = false
+    @State private var confirmDelete = false
+    @State private var showApplied = false
     @State private var picked: Set<Int> = []
     @State private var expanded: Set<Int> = []
     @State private var frogToday = true
@@ -88,15 +100,40 @@ struct AnalysisResultView: View {
     var body: some View {
         let a = analysis
         let have = existing
-        Card(accent: Theme.aiPurple.opacity(0.6)) {
+        let applied = log.state == "applied"
+        Card(accent: applied ? Theme.frog.opacity(0.6) : Theme.aiPurple.opacity(0.6)) {
             HStack {
                 Text("🧭 " + l.t("an.result")).font(.title3.bold())
                 Chip(text: Day.ymd(log.createdAt))
+                if !log.state.isEmpty { Chip(text: l.t("an.state.\(log.state)"), color: applied ? Theme.frog : .secondary) }
                 Spacer()
                 Chip(text: l.t("an.total", ["n": a.tasks.count, "m": Fmt.minutes(a.totalMinutes)]), color: Theme.aiPurple)
             }
             Text("› " + request).font(.caption).foregroundStyle(.secondary).lineLimit(4).textSelection(.enabled)
             if !a.goal.isEmpty { (Text(l.t("an.goal")).bold() + Text(a.goal)).textSelection(.enabled) }
+            if applied && !showApplied {
+                Text(l.t("an.appliedInfo", ["n": a.tasks.filter { have.contains($0.title.lowercased()) }.count]))
+                    .font(.callout).foregroundStyle(Theme.frog)
+                actionBar(a, applied: true)
+                regeneratePanel(a)
+            } else {
+                details(a, have: have)
+            }
+        }
+        .confirmationDialog(l.t("an.deleteConfirm"), isPresented: $confirmDelete) {
+            Button(l.t("common.delete"), role: .destructive) { onDelete() }
+        } message: { Text(l.t("an.deleteMsg")) }
+        .onAppear {
+            guard !initialised else { return }
+            initialised = true
+            picked = Set(a.tasks.indices.filter { a.tasks[$0].abcde != "E" && !have.contains(a.tasks[$0].title.lowercased()) })
+            if !a.questions.isEmpty && log.state.isEmpty { showRegenerate = true }
+        }
+    }
+
+    @ViewBuilder
+    private func details(_ a: Analysis, have: Set<String>) -> some View {
+        Group {
             if !a.summary.isEmpty { Text(a.summary).textSelection(.enabled) }
             if !a.firstStep.isEmpty {
                 HStack(alignment: .top) {
@@ -128,15 +165,7 @@ struct AnalysisResultView: View {
                 if !a.milestones.isEmpty { Toggle(l.t("an.makeMilestones"), isOn: $makeMilestones).toggleStyle(.checkbox) }
                 Spacer()
                 if let message { Text(message).font(.caption).foregroundStyle(Theme.frog) }
-                let mins = picked.reduce(0) { $0 + (a.tasks.indices.contains($1) ? a.tasks[$1].estimateMin : 0) }
-                Button(l.t("an.create", ["n": picked.count, "m": Fmt.minutes(mins)])) {
-                    let n = brain.createFromAnalysis(project, a, picked: picked, frogToday: frogToday, milestones: makeMilestones)
-                    picked = []; message = l.t("pc.tasksCreated", ["n": n])
-                }
-                .buttonStyle(.borderedProminent).tint(Theme.frog)
-                .disabled(picked.isEmpty)
             }
-
             // details
             DisclosureGroup(l.t("an.details")) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -149,31 +178,66 @@ struct AnalysisResultView: View {
                 .padding(.top, 4)
             }
 
-            // questions & refine
-            if !a.questions.isEmpty {
-                Text(l.t("an.questions")).font(.headline).padding(.top, 4)
-                ForEach(Array(a.questions.enumerated()), id: \.offset) { i, q in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(i + 1). \(q)").bold()
-                        TextField(l.t("pc.answerPh"), text: Binding(get: { i < answers.count ? answers[i] : "" },
-                                                                     set: { v in while answers.count <= i { answers.append("") }; answers[i] = v }),
-                                  axis: .vertical).lineLimit(1...3).textFieldStyle(.roundedBorder)
+            Divider()
+            actionBar(a, applied: log.state == "applied")
+            regeneratePanel(a)
+        }
+    }
+
+    /// ✓ Apply · ↻ Regenerate · 🗑 Delete
+    @ViewBuilder
+    private func actionBar(_ a: Analysis, applied: Bool) -> some View {
+        let mins = picked.reduce(0) { $0 + (a.tasks.indices.contains($1) ? a.tasks[$1].estimateMin : 0) }
+        HStack(spacing: 10) {
+            Text(applied ? l.t("an.askApplied") : l.t("an.ask")).font(.callout.bold())
+            Spacer()
+            if applied {
+                Button(showApplied ? l.t("an.hideDetails") : l.t("an.showDetails")) { showApplied.toggle() }
+            }
+            if !applied || showApplied {
+                Button(l.t("an.apply", ["n": picked.count, "m": Fmt.minutes(mins)])) {
+                    let n = brain.createFromAnalysis(project, a, picked: picked, frogToday: frogToday, milestones: makeMilestones, log: log)
+                    picked = []; showApplied = false; message = l.t("pc.tasksCreated", ["n": n])
+                }
+                .buttonStyle(.borderedProminent).tint(Theme.frog)
+                .disabled(picked.isEmpty || brain.isBusy(project))
+            }
+            Button(l.t("an.regenerate")) { showRegenerate.toggle() }
+                .disabled(brain.isBusy(project))
+            Button(l.t("an.delete"), role: .destructive) { confirmDelete = true }
+        }
+    }
+
+    @ViewBuilder
+    private func regeneratePanel(_ a: Analysis) -> some View {
+        if showRegenerate {
+            VStack(alignment: .leading, spacing: 8) {
+                if !a.questions.isEmpty {
+                    Text(l.t("an.questions")).font(.headline)
+                    ForEach(Array(a.questions.enumerated()), id: \.offset) { i, q in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(i + 1). \(q)").bold()
+                            TextField(l.t("pc.answerPh"), text: Binding(get: { i < answers.count ? answers[i] : "" },
+                                                                         set: { v in while answers.count <= i { answers.append("") }; answers[i] = v }),
+                                      axis: .vertical).lineLimit(1...3).textFieldStyle(.roundedBorder)
+                        }
                     }
                 }
-            }
-            TextField(l.t("an.feedbackPh"), text: $feedback, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
-            AiButtons(label: { l.t("an.reanalyze", ["ai": $0]) }, action: { id in
-                let pairs = a.questions.enumerated().compactMap { i, q -> (q: String, a: String)? in
-                    let ans = i < answers.count ? answers[i].trimmingCharacters(in: .whitespaces) : ""
-                    return ans.isEmpty ? nil : (q: q, a: ans)
+                TextField(l.t("an.feedbackPh"), text: $feedback, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
+                HStack {
+                    Spacer()
+                    AiButtons(label: { l.t("an.reanalyze", ["ai": $0]) }, action: { id in
+                        let pairs = a.questions.enumerated().compactMap { i, q -> (q: String, a: String)? in
+                            let ans = i < answers.count ? answers[i].trimmingCharacters(in: .whitespaces) : ""
+                            return ans.isEmpty ? nil : (q: q, a: ans)
+                        }
+                        onRegenerate()
+                        brain.analyze(project, request: request, agent: id, answers: pairs, previous: log, feedback: feedback)
+                    }, disabled: brain.isBusy(project))
                 }
-                brain.analyze(project, request: request, agent: id, answers: pairs, previous: log, feedback: feedback)
-            }, disabled: brain.isBusy(project), prominent: false)
-        }
-        .onAppear {
-            guard !initialised else { return }
-            initialised = true
-            picked = Set(a.tasks.indices.filter { a.tasks[$0].abcde != "E" && !have.contains(a.tasks[$0].title.lowercased()) })
+            }
+            .padding(10)
+            .background(Theme.aiPurple.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
         }
     }
 
