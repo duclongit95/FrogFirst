@@ -147,6 +147,83 @@ final class ProjectBrain {
         return n
     }
 
+    // MARK: analyse a request → next tasks
+
+    /// Latest analysis log uid per project while it is being shown.
+    var analysisLog: [String: String] = [:]
+
+    func analyze(_ p: ProjectItem, request: String, agent: AgentId, answers: [(q: String, a: String)] = [],
+                 previous: ProjectLogItem? = nil, feedback: String = "") {
+        begin(p, "analyze", agent)
+        Task {
+            var i = await input(p, request: request, target: .generic)
+            i.clarifyAnswers = answers
+            i.feedback = feedback
+            let r = await ai.think(agentId: agent, prompt: ProjectAI.analyzePrompt(i, previous: previous?.raw), key: p.uid, cwd: usableFolder(p))
+            guard busy[p.uid] != nil else { return }
+            guard r.ok else { end(p, error: r.error + (r.hint.isEmpty ? "" : "\n" + r.hint)); return }
+            do {
+                let raw = try AIPlanLogic.extractJSON(r.output)
+                let a = ProjectAI.normalizeAnalysis(raw, existingTitles: openTitles(p))
+                guard !a.tasks.isEmpty || !a.questions.isEmpty else { end(p, error: "The AI returned no tasks."); return }
+                let title = "🧭 " + String(request.split(separator: "\n").first?.prefix(80) ?? "")
+                let log = store.addLog(p.uid, kind: "analysis", title: title, body: ProjectAI.analysisMarkdown(a, request: request, language: language))
+                log.raw = r.output
+                store.save()
+                analysisLog[p.uid] = log.uid
+                end(p)
+            } catch { end(p, error: error.localizedDescription + "\n\n" + String(r.output.suffix(1500))) }
+        }
+    }
+
+    func openTitles(_ p: ProjectItem) -> [String] {
+        store.all(TaskItem.self).filter { $0.projectId == p.uid && $0.parentId == nil && $0.status.isOpen }.map(\.title)
+    }
+
+    /// Re-reads a stored analysis (without dropping tasks created from it).
+    func analysis(_ log: ProjectLogItem) -> Analysis? {
+        guard !log.raw.isEmpty, let raw = try? AIPlanLogic.extractJSON(log.raw) else { return nil }
+        return ProjectAI.normalizeAnalysis(raw)
+    }
+
+    /// Creates the picked tasks (with steps as sub-tasks), optional frog for today and missing milestones.
+    @discardableResult
+    func createFromAnalysis(_ p: ProjectItem, _ a: Analysis, picked: Set<Int>, frogToday: Bool, milestones: Bool) -> Int {
+        var made: [Int: TaskItem] = [:]
+        let vi = language != "en"
+        if milestones {
+            let have = Set(store.all(MilestoneItem.self).filter { $0.projectId == p.uid }.map { $0.title.lowercased() })
+            let needed = Set(a.tasks.enumerated().filter { picked.contains($0.offset) }.map(\.element.milestone).filter { !$0.isEmpty })
+            var order = Double(have.count)
+            for m in a.milestones where needed.contains(m) && !have.contains(m.lowercased()) {
+                let item = MilestoneItem(projectId: p.uid, title: m); item.order = order; order += 1
+                store.context.insert(item)
+            }
+        }
+        for (i, s) in a.tasks.enumerated() where picked.contains(i) {
+            let t = store.newTask(title: s.title, goalId: p.goalId, abcde: Abcde(rawValue: s.abcde), estimateMin: s.estimateMin, projectId: p.uid)
+            t.impact = s.impact; t.effort = s.effort; t.consequence = s.consequence
+            t.abcdeRank = i + 1
+            if s.abcde == "D" { t.quadrant = .Q3 } else if s.abcde == "E" { t.quadrant = .Q4 }
+            var notes: [String] = []
+            if !s.why.isEmpty { notes.append(s.why) }
+            let deps = s.dependsOn.compactMap { a.tasks.indices.contains($0) ? a.tasks[$0].title : nil }
+            if !deps.isEmpty { notes.append((vi ? "Làm sau: " : "After: ") + deps.joined(separator: "; ")) }
+            if !s.milestone.isEmpty { notes.append((vi ? "Mốc: " : "Milestone: ") + s.milestone); t.tags.append(s.milestone) }
+            if s.agent != "me" { notes.append((vi ? "Gợi ý giao cho: " : "Suggested agent: ") + (AgentId(rawValue: s.agent)?.displayName ?? s.agent)) }
+            t.details = notes.joined(separator: "\n")
+            for step in s.steps { store.newTask(title: step, parentId: t.uid, estimateMin: store.settings.pomodoroWork) }
+            made[i] = t
+        }
+        if frogToday, let f = a.frog, let t = made[f] { store.setFrog(t, date: Day.ymd()) }
+        store.save()
+        if !made.isEmpty {
+            store.addLog(p.uid, kind: "note", title: "➕ \(made.count) task(s)",
+                         body: made.keys.sorted().map { "- \(a.tasks[$0].title)" }.joined(separator: "\n"))
+        }
+        return made.count
+    }
+
     // MARK: run a prompt
 
     /// Full text sent to the agent: prompt + FrogFirst rules (folder, risk, write permission).

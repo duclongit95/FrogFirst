@@ -31,6 +31,7 @@ final class UIState {
     var project: String? // project uid open on the Projects page
     var projectTab = "overview"
     var composeRequest = "" // pre-filled request for the compose tab
+    var analyzeRequest = "" // pre-filled request for the analyze tab
 
     func open(_ t: TaskItem) { inspected = t.uid }
 

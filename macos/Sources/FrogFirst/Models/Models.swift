@@ -213,9 +213,11 @@ import FrogCore
 @Model final class ProjectLogItem {
     @Attribute(.unique) var uid: String
     var projectId: String
-    var kind: String = "note" // note | run | review | commit | capture
+    var kind: String = "note" // note | run | review | commit | capture | analysis
     var title: String = ""
     var body: String = ""
+    /// Raw AI JSON (analysis entries) so the result can be shown again later.
+    var raw: String = ""
     var runId: String?
     var createdAt: Date = Date()
     init(uid: String = Backup.newId(), projectId: String) { self.uid = uid; self.projectId = projectId }

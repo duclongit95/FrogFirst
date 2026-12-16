@@ -118,7 +118,7 @@ struct ProjectDetailView: View {
     @Bindable var project: ProjectItem
     @State private var confirmDelete = false
 
-    static let tabs = ["overview", "tasks", "board", "milestones", "compose", "library", "log"]
+    static let tabs = ["overview", "analyze", "tasks", "board", "milestones", "compose", "library", "log"]
 
     var body: some View {
         @Bindable var ui = ui
@@ -154,6 +154,7 @@ struct ProjectDetailView: View {
                 case "tasks": ProjectTasksTab(project: project)
                 case "board": ProjectBoardTab(project: project)
                 case "milestones": ProjectMilestonesTab(project: project)
+                case "analyze": ProjectAnalyzeTab(project: project)
                 case "compose": ProjectComposeTab(project: project)
                 case "library": ProjectLibraryTab(project: project)
                 case "log": ProjectLogTab(project: project)
@@ -310,13 +311,25 @@ struct ProjectInboxCard: View {
     var body: some View {
         if !project.inbox.isEmpty {
             Card(accent: Theme.orange.opacity(0.5)) {
-                SectionTitle(text: l.t("proj.inbox"))
+                HStack {
+                    SectionTitle(text: l.t("proj.inbox"))
+                    Spacer()
+                    if project.inbox.count > 1 {
+                        Button(l.t("proj.analyzeInbox")) {
+                            ui.analyzeRequest = project.inbox.map { "- " + $0 }.joined(separator: "\n")
+                            project.inbox.removeAll(); store.save(); ui.projectTab = "analyze"
+                        }.controlSize(.small)
+                    }
+                }
                 ForEach(Array(project.inbox.enumerated()), id: \.offset) { i, item in
                     HStack(alignment: .top) {
                         Text(item).font(.callout)
                         Spacer()
                         Button(l.t("proj.toTask")) {
                             store.newTask(title: item, projectId: project.uid); project.inbox.remove(at: i); store.save()
+                        }.controlSize(.small)
+                        Button(l.t("proj.toAnalyze")) {
+                            ui.analyzeRequest = item; project.inbox.remove(at: i); store.save(); ui.projectTab = "analyze"
                         }.controlSize(.small)
                         Button(l.t("proj.toCompose")) {
                             ui.composeRequest = item; project.inbox.remove(at: i); store.save(); ui.projectTab = "compose"
