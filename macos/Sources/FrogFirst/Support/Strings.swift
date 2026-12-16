@@ -650,7 +650,7 @@ enum Strings {
         "an.outOfScope": "Ngoài phạm vi",
         "an.risks": "Rủi ro",
         "an.milestones": "Mốc",
-        "an.questions": "AI cần bạn làm rõ (trả lời rồi bấm Phân tích lại)",
+        "an.questions": "AI cần bạn làm rõ (không bắt buộc)",
         "an.feedbackPh": "Góp ý cho lần tạo lại — ví dụ: chia nhỏ hơn, bỏ phần test, chỉ làm một chiều trước…",
         "an.reanalyze": "Phân tích lại bằng {ai}",
         "an.exists": "đã tạo",
@@ -680,6 +680,10 @@ enum Strings {
         "an.state.superseded": "đã thay bằng bản mới",
         "an.deleteConfirm": "Xoá kết quả phân tích này?",
         "an.deleteMsg": "Chỉ xoá bản phân tích trong nhật ký. Các việc đã tạo từ nó vẫn được giữ nguyên.",
+        "an.regenerateWith": "↻ Tạo lại bằng {ai}",
+        "an.feedback": "💬 Góp ý / trả lời",
+        "an.hideFeedback": "💬 Ẩn góp ý",
+        "an.feedbackHint": "Không bắt buộc. Bấm ↻ Tạo lại ở trên — AI sẽ dùng câu trả lời và góp ý này.",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -1330,7 +1334,7 @@ enum Strings {
         "an.outOfScope": "Out of scope",
         "an.risks": "Risks",
         "an.milestones": "Milestones",
-        "an.questions": "Questions for you (answer, then re-analyse)",
+        "an.questions": "Questions for you (optional)",
         "an.feedbackPh": "Feedback for the new version — e.g. smaller tasks, skip tests, one-way sync first…",
         "an.reanalyze": "Re-analyse with {ai}",
         "an.exists": "created",
@@ -1360,6 +1364,10 @@ enum Strings {
         "an.state.superseded": "superseded",
         "an.deleteConfirm": "Delete this analysis?",
         "an.deleteMsg": "Only the analysis is removed from the log. Tasks created from it are kept.",
+        "an.regenerateWith": "↻ Regenerate with {ai}",
+        "an.feedback": "💬 Feedback / answers",
+        "an.hideFeedback": "💬 Hide feedback",
+        "an.feedbackHint": "Optional. Press ↻ Regenerate above — the AI will use these answers and this feedback.",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],

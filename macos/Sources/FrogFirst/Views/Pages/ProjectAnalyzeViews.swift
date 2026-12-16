@@ -202,10 +202,22 @@ struct AnalysisResultView: View {
                 .buttonStyle(.borderedProminent).tint(Theme.frog)
                 .disabled(picked.isEmpty || brain.isBusy(project))
             }
-            Button(l.t("an.regenerate")) { showRegenerate.toggle() }
-                .disabled(brain.isBusy(project))
+            AiButtons(label: { l.t("an.regenerateWith", ["ai": $0]) }, action: { regenerate(a, $0) },
+                      disabled: brain.isBusy(project), prominent: false)
+            Button(showRegenerate ? l.t("an.hideFeedback") : l.t("an.feedback")) { showRegenerate.toggle() }
             Button(l.t("an.delete"), role: .destructive) { confirmDelete = true }
         }
+        if brain.isBusy(project) { BrainBusy(project: project) }
+    }
+
+    /// Re-runs the analysis right away, with any answers / feedback typed in the panel.
+    private func regenerate(_ a: Analysis, _ id: AgentId) {
+        let pairs = a.questions.enumerated().compactMap { i, q -> (q: String, a: String)? in
+            let ans = i < answers.count ? answers[i].trimmingCharacters(in: .whitespaces) : ""
+            return ans.isEmpty ? nil : (q: q, a: ans)
+        }
+        onRegenerate()
+        brain.analyze(project, request: request, agent: id, answers: pairs, previous: log, feedback: feedback)
     }
 
     @ViewBuilder
@@ -224,17 +236,7 @@ struct AnalysisResultView: View {
                     }
                 }
                 TextField(l.t("an.feedbackPh"), text: $feedback, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
-                HStack {
-                    Spacer()
-                    AiButtons(label: { l.t("an.reanalyze", ["ai": $0]) }, action: { id in
-                        let pairs = a.questions.enumerated().compactMap { i, q -> (q: String, a: String)? in
-                            let ans = i < answers.count ? answers[i].trimmingCharacters(in: .whitespaces) : ""
-                            return ans.isEmpty ? nil : (q: q, a: ans)
-                        }
-                        onRegenerate()
-                        brain.analyze(project, request: request, agent: id, answers: pairs, previous: log, feedback: feedback)
-                    }, disabled: brain.isBusy(project))
-                }
+                Text(l.t("an.feedbackHint")).font(.caption).foregroundStyle(.secondary)
             }
             .padding(10)
             .background(Theme.aiPurple.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
