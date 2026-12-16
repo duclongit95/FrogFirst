@@ -81,6 +81,29 @@ extension AppStore {
         log(2, 10, 30, wifi)
         log(2, 15, 45, cka)
         backup.pomodoros = 1; offboard.pomodoros = 1
+        // sample projects
+        let pM365 = ProjectItem(name: "M365 automation scripts")
+        pM365.details = "Script PowerShell / Microsoft Graph cho onboarding, offboarding và báo cáo license."
+        pM365.folder = "~/Desktop/Projects/m365-scripts"; pM365.risk = "production"; pM365.color = "#2563EB"; pM365.icon = "☁️"
+        pM365.notes = "## Quy ước\n- PowerShell 7, module `Microsoft.Graph`\n- Xác thực app-only bằng certificate, không dùng client secret\n- Luôn hỗ trợ `-WhatIf`, ghi log ra `logs/`\n- Không chạy trên tenant thật khi chưa test ở tenant dev"
+        pM365.goalId = gM365.uid; pM365.sample = true
+        pM365.links = ["https://learn.microsoft.com/graph/powershell/get-started"]
+        context.insert(pM365)
+        let pLab = ProjectItem(name: "Homelab k3s")
+        pLab.details = "Cluster k3s 3 node để luyện CKA."
+        pLab.folder = "~/Desktop/Projects/homelab-k3s"; pLab.risk = "lab"; pLab.color = "#8B5CF6"; pLab.icon = "🎓"
+        pLab.notes = "- Dùng multipass trên Mac\n- Ghi lại mọi lệnh vào `NOTES.md`"
+        pLab.goalId = gK8s.uid; pLab.sample = true
+        context.insert(pLab)
+        for t in [offboard] { t.projectId = pM365.uid }
+        for t in all(TaskItem.self) where t.sample && (t.goalId == gM365.uid) { t.projectId = pM365.uid }
+        for t in all(TaskItem.self) where t.sample && (t.goalId == gK8s.uid) { t.projectId = pLab.uid }
+        let m1 = MilestoneItem(projectId: pM365.uid, title: "Offboarding chạy thử ở tenant dev"); m1.due = due(7)
+        let m2 = MilestoneItem(projectId: pM365.uid, title: "Go-live offboarding"); m2.due = due(21); m2.order = 1
+        context.insert(m1); context.insert(m2)
+        let lg = ProjectLogItem(projectId: pM365.uid); lg.kind = "note"
+        lg.body = "Đã chốt: dùng certificate thay cho client secret; log JSON theo ngày."
+        context.insert(lg)
         for kra in ["Hạ tầng mạng", "Microsoft 365", "Bảo mật", "Học tập"] where !settings.keyAreas.contains(kra) { settings.keyAreas.append(kra) }
         save()
         revision += 1
@@ -96,6 +119,7 @@ extension AppStore {
             for t in tasks where !ids.contains(t.uid) && t.parentId.map(ids.contains) == true { ids.insert(t.uid); changed = true }
         }
         let goalIds = Set(all(GoalItem.self).filter(\.sample).map(\.uid))
+        for p in all(ProjectItem.self) where p.sample { deleteProject(p) }
         for t in tasks {
             if ids.contains(t.uid) { context.delete(t) } else if let g = t.goalId, goalIds.contains(g) { t.goalId = nil }
         }

@@ -11,6 +11,7 @@ struct TaskInspector: View {
     @Bindable var task: TaskItem
     let board: Board
     @State private var newSub = ""
+    @Query(sort: \ProjectItem.createdAt) private var projects: [ProjectItem]
     @State private var confirmDelete = false
 
     var body: some View {
@@ -66,6 +67,15 @@ struct TaskInspector: View {
                         Text(l.t("common.noGoal")).tag(String?.none)
                         ForEach(board.goals.filter { $0.status == "active" || $0.uid == task.goalId }) { g in
                             Text(g.title).tag(String?.some(g.uid))
+                        }
+                    }
+                    .labelsHidden()
+                }
+                field(l.t("proj.project")) {
+                    Picker("", selection: Binding(get: { task.projectId }, set: { task.projectId = $0; changed(); store.touchProject($0) })) {
+                        Text(l.t("proj.none")).tag(String?.none)
+                        ForEach(projects.filter { $0.status != "archived" || $0.uid == task.projectId }) { p in
+                            Text(p.icon + " " + p.name).tag(String?.some(p.uid))
                         }
                     }
                     .labelsHidden()

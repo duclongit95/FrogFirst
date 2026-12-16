@@ -9,6 +9,7 @@ struct ReportsView: View {
     @Query private var tasks: [TaskItem]
     @Query private var goals: [GoalItem]
     @Query private var logs: [TimeLogItem]
+    @Query(sort: \ProjectItem.createdAt) private var projects: [ProjectItem]
     @State private var weekStart = Day.weekStart(Day.ymd())
 
     var body: some View {
@@ -48,6 +49,10 @@ struct ReportsView: View {
                     .chartForegroundStyleScale([l.t("reports.top20"): Theme.orange, l.t("reports.other"): Color.gray.opacity(0.5)])
                     .frame(height: 240)
                 }
+                Card {
+                    SectionTitle(text: l.t("reports.byProject"))
+                    distribution(byProject())
+                }
                 HStack(alignment: .top, spacing: 12) {
                     Card {
                         SectionTitle(text: l.t("reports.byAbcde"))
@@ -67,12 +72,30 @@ struct ReportsView: View {
         }
     }
 
+    /// Minutes per project this week (sub-task time counts for the project of the task).
+    private func byProject() -> [(String, Int, Color)] {
+        let end = Day.addDays(weekStart, 7)
+        let taskProject = Dictionary(tasks.map { ($0.uid, $0.projectId) }, uniquingKeysWith: { a, _ in a })
+        var mins: [String: Double] = [:]
+        for log in logs {
+            let d = Day.ymd(log.start)
+            guard d >= weekStart && d < end else { continue }
+            let pid = log.taskId.flatMap { taskProject[$0] ?? nil } ?? ""
+            mins[pid, default: 0] += Reports.logMinutes(start: log.start, end: log.end)
+        }
+        return mins.map { k, v in
+            let p = projects.first { $0.uid == k }
+            return (p.map { $0.icon + " " + $0.name } ?? l.t("proj.none"), Int(v.rounded()), p.map { Color(hex: $0.color) } ?? .gray)
+        }
+        .sorted { $0.1 > $1.1 }
+    }
+
     @ViewBuilder private func distribution(_ rows: [(String, Int, Color)]) -> some View {
         let total = max(1, rows.reduce(0) { $0 + $1.1 })
         if rows.allSatisfy({ $0.1 == 0 }) { EmptyHint(text: l.t("reports.noData")) } else {
             ForEach(rows.filter { $0.1 > 0 }, id: \.0) { row in
                 HStack {
-                    Text(row.0).frame(width: 60, alignment: .leading).font(.callout.bold()).foregroundStyle(row.2)
+                    Text(row.0).lineLimit(1).frame(width: rows.count > 0 && rows.contains { $0.0.count > 6 } ? 200 : 60, alignment: .leading).font(.callout.bold()).foregroundStyle(row.2)
                     GeometryReader { geo in
                         RoundedRectangle(cornerRadius: 4).fill(row.2.opacity(0.8))
                             .frame(width: max(4, geo.size.width * CGFloat(row.1) / CGFloat(total)))

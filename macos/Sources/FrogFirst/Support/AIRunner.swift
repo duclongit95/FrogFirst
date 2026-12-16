@@ -294,6 +294,7 @@ final class AIRunner {
         input.note = note; input.language = store.settings.language; input.allowWrite = allowWrite; input.workdir = workdir
 
         let run = AgentRunItem(taskId: task.uid, agentId: agentId.rawValue) // id created before anything starts
+        run.projectId = task.projectId
         run.agentName = agentId.displayName
         run.mode = agentId.isCLI ? "auto" : "handoff"
         run.allowWrite = allowWrite

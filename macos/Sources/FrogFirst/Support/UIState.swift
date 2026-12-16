@@ -28,6 +28,9 @@ final class UIState {
     var inspected: String? // task uid shown in the inspector
     var frogMode: String? // task uid in Frog Mode
     var sheet: AppSheet?
+    var project: String? // project uid open on the Projects page
+    var projectTab = "overview"
+    var composeRequest = "" // pre-filled request for the compose tab
 
     func open(_ t: TaskItem) { inspected = t.uid }
 
@@ -58,6 +61,7 @@ struct NewTaskRequest: Identifiable {
     let id = UUID()
     var goalId: String?
     var plannedDate: String?
+    var projectId: String?
 }
 
 struct AssistRequest: Identifiable {

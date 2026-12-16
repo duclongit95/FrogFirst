@@ -6,8 +6,9 @@ import FrogCore
 extension AppStore {
     @discardableResult
     func newTask(title: String, goalId: String? = nil, abcde: Abcde? = nil, plannedDate: String? = nil,
-                 parentId: String? = nil, estimateMin: Int? = nil) -> TaskItem {
+                 parentId: String? = nil, estimateMin: Int? = nil, projectId: String? = nil) -> TaskItem {
         let t = TaskItem(title: title.trimmingCharacters(in: .whitespacesAndNewlines))
+        t.projectId = projectId
         t.goalId = goalId
         t.abcde = abcde
         t.plannedDate = plannedDate
@@ -15,10 +16,11 @@ extension AppStore {
         t.estimateMin = estimateMin
         if let gid = goalId, let g = all(GoalItem.self).first(where: { $0.uid == gid }) { t.keyArea = g.keyArea }
         if let pid = parentId, let p = task(pid) {
-            t.goalId = p.goalId; t.keyArea = p.keyArea; t.abcde = t.abcde ?? p.abcde
+            t.goalId = p.goalId; t.keyArea = p.keyArea; t.abcde = t.abcde ?? p.abcde; t.projectId = p.projectId
             t.order = Double(all(TaskItem.self).filter { $0.parentId == pid }.count)
         }
         context.insert(t)
+        touchProject(t.projectId)
         save()
         return t
     }
@@ -27,7 +29,7 @@ extension AppStore {
         try? context.fetch(FetchDescriptor<TaskItem>(predicate: #Predicate { $0.uid == uid })).first
     }
 
-    func touch(_ t: TaskItem) { t.updatedAt = Date(); save() }
+    func touch(_ t: TaskItem) { t.updatedAt = Date(); touchProject(t.projectId); save() }
 
     func setDone(_ t: TaskItem, _ done: Bool) {
         if done {

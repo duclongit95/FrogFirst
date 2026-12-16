@@ -66,6 +66,12 @@ final class AppStore {
         b.logs = all(TimeLogItem.self).map(\.backup)
         b.runs = all(AgentRunItem.self).map(\.backup)
         b.ideas = all(IdeaItem.self).map(\.backup)
+        var pd = ProjectData()
+        pd.projects = all(ProjectItem.self).map(\.backup)
+        pd.milestones = all(MilestoneItem.self).map(\.backup)
+        pd.prompts = all(PromptItem.self).map(\.backup)
+        pd.logs = all(ProjectLogItem.self).map(\.backup)
+        b.projectData = pd
         return try Backup.export(b)
     }
 
@@ -78,12 +84,22 @@ final class AppStore {
         try context.delete(model: TimeLogItem.self)
         try context.delete(model: AgentRunItem.self)
         if b.ideas != nil { try context.delete(model: IdeaItem.self) }
+        if b.projectData != nil {
+            try context.delete(model: ProjectItem.self); try context.delete(model: MilestoneItem.self)
+            try context.delete(model: PromptItem.self); try context.delete(model: ProjectLogItem.self)
+        }
         try context.save()
         b.goals.forEach { context.insert(GoalItem($0)) }
         b.tasks.forEach { context.insert(TaskItem($0)) }
         b.logs.forEach { context.insert(TimeLogItem($0)) }
         b.runs.forEach { context.insert(AgentRunItem($0)) }
         b.ideas?.forEach { context.insert(IdeaItem($0)) }
+        if let pd = b.projectData {
+            pd.projects.forEach { context.insert(ProjectItem($0)) }
+            pd.milestones.forEach { context.insert(MilestoneItem($0)) }
+            pd.prompts.forEach { context.insert(PromptItem($0)) }
+            pd.logs.forEach { context.insert(ProjectLogItem($0)) }
+        }
         try context.save()
         if let s = b.settings { settings = s }
         revision += 1

@@ -49,6 +49,7 @@ import FrogCore
     var sample: Bool = false
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
+    var projectId: String?
 
     init(uid: String = Backup.newId(), title: String) { self.uid = uid; self.title = title }
 
@@ -92,6 +93,10 @@ import FrogCore
     var startedAt: Date?
     var endedAt: Date?
     var createdAt: Date = Date()
+    var projectId: String?
+    var promptId: String?
+    var branch: String = "" // git branch created for a write run
+    var summarized: Bool = false // written to the project log
 
     init(uid: String = Backup.newId(), taskId: String?, agentId: String) { self.uid = uid; self.taskId = taskId; self.agentId = agentId }
 }
@@ -145,7 +150,76 @@ import FrogCore
     var keys: PlanKeys? { keysData.flatMap { try? JSONDecoder().decode(PlanKeys.self, from: $0) } }
 }
 
+@Model final class ProjectItem {
+    @Attribute(.unique) var uid: String
+    var name: String
+    var details: String = ""
+    var folder: String = ""
+    var status: String = "active" // active | paused | done | archived
+    var color: String = "#2563EB"
+    var icon: String = "📁"
+    var notes: String = ""
+    var risk: String = "internal" // lab | internal | production
+    var links: [String] = []
+    var attachments: [String] = []
+    var goalId: String?
+    var contextSummary: String = ""
+    var contextAt: Date?
+    var sample: Bool = false
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
+    var lastActivityAt: Date = Date()
+    var lastReviewAt: Date?
+    var inbox: [String] = [] // quick-captured notes waiting to be processed
+
+    init(uid: String = Backup.newId(), name: String) { self.uid = uid; self.name = name }
+}
+
+@Model final class MilestoneItem {
+    @Attribute(.unique) var uid: String
+    var projectId: String
+    var title: String
+    var due: Date?
+    var done: Bool = false
+    var order: Double = 0
+    init(uid: String = Backup.newId(), projectId: String, title: String) { self.uid = uid; self.projectId = projectId; self.title = title }
+}
+
+@Model final class PromptItem {
+    @Attribute(.unique) var uid: String
+    var projectId: String?
+    var title: String
+    var request: String = ""
+    var target: String = "claude-code" // claude-code | agy | chatgpt | generic
+    var prompt: String = ""
+    var agent: String = "claude"
+    var status: String = "draft" // draft | saved | used
+    var criteria: [String] = []
+    var assumptions: [String] = []
+    var questions: [String] = []
+    var version: Int = 1
+    var parentId: String?
+    var isTemplate: Bool = false
+    var raw: String = ""
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
+    var lastUsedAt: Date?
+    init(uid: String = Backup.newId(), projectId: String?, title: String) { self.uid = uid; self.projectId = projectId; self.title = title }
+}
+
+@Model final class ProjectLogItem {
+    @Attribute(.unique) var uid: String
+    var projectId: String
+    var kind: String = "note" // note | run | review | commit | capture
+    var title: String = ""
+    var body: String = ""
+    var runId: String?
+    var createdAt: Date = Date()
+    init(uid: String = Backup.newId(), projectId: String) { self.uid = uid; self.projectId = projectId }
+}
+
 enum Schema1 {
     static let models: [any PersistentModel.Type] = [GoalItem.self, TaskItem.self, TimeLogItem.self, AgentRunItem.self, IdeaItem.self,
-                                                     AIPlanItem.self]
+                                                     AIPlanItem.self, ProjectItem.self, MilestoneItem.self, PromptItem.self,
+                                                     ProjectLogItem.self]
 }

@@ -65,3 +65,25 @@ private let windowsBackup = """
     #expect(again.runs == b.runs)
     #expect(again.ideas == b.ideas)
 }
+
+@Test func projectsRoundTrip() throws {
+    var b = try Backup.parse(Data(windowsBackup.utf8))
+    #expect(b.projectData == nil)
+    var pd = ProjectData()
+    var p = BProject(id: "p1", name: "M365 scripts"); p.folder = "~/Desktop/Projects/m365"; p.risk = "production"; p.links = ["https://learn.microsoft.com"]
+    pd.projects = [p]
+    var m = BMilestone(id: "m1", project: "p1", title: "v1"); m.done = true
+    pd.milestones = [m, BMilestone(id: "m2", project: "ghost", title: "x")]
+    var pr = BPrompt(id: "pr1", project: "p1", title: "Offboarding"); pr.criteria = ["WhatIf"]; pr.isTemplate = true
+    pd.prompts = [pr]
+    var l = BProjectLog(id: "l1", project: "p1"); l.kind = "run"; l.body = "done"
+    pd.logs = [l]
+    b.projectData = pd
+    b.tasks[0].project = "p1"
+    let again = try Backup.parse(try Backup.export(b))
+    #expect(again.projectData?.projects == [p])
+    #expect(again.projectData?.milestones == [m], "milestone of a missing project dropped")
+    #expect(again.projectData?.prompts == [pr])
+    #expect(again.projectData?.logs == [l])
+    #expect(again.tasks[0].project == "p1")
+}

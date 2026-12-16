@@ -56,6 +56,7 @@ struct ContentView: View {
         switch ui.page ?? .today {
         case .today: TodayView()
         case .tasks: TasksView()
+        case .projects: ProjectsView()
         case .goals: GoalsView()
         case .matrix: MatrixView()
         case .pareto: ParetoView()

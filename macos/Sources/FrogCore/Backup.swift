@@ -47,6 +47,7 @@ public struct BTask: Equatable, Sendable {
     public var workdir = ""
     public var sample = false
     public var createdAt: Date?
+    public var project: String?
     public init(id: String, title: String) { self.id = id; self.title = title }
 }
 
@@ -78,6 +79,8 @@ public struct BRun: Equatable, Sendable {
     public var startedAt: Date?
     public var endedAt: Date?
     public var createdAt: Date?
+    public var project: String?
+    public var promptId: String?
     public init(id: String, agentId: String) { self.id = id; self.agentId = agentId }
 }
 
@@ -167,6 +170,7 @@ public struct BackupData: Sendable {
     public var logs: [BLog] = []
     public var runs: [BRun] = []
     public var ideas: [BIdea]? // nil when the backup has no `ideas` key (Windows builds)
+    public var projectData: ProjectData? // nil when the backup has no `projects` key
     public var report = BackupReport()
     public init() {}
 }
@@ -215,6 +219,10 @@ public enum Backup {
             for i in out.ideas!.indices { if let g = out.ideas![i].goal, !goalIds.contains(g) { out.ideas![i].goal = nil } }
         }
 
+        out.projectData = projectData(root)
+        let projectIds = Set(out.projectData?.projects.map(\.id) ?? [])
+        for i in out.tasks.indices { if let p = out.tasks[i].project, !projectIds.contains(p) { out.tasks[i].project = nil } }
+        for i in out.runs.indices { if let p = out.runs[i].project, !projectIds.contains(p) { out.runs[i].project = nil } }
         let total = list("goals").count + list("tasks").count + list("timelogs").count + rawRuns.count + list("ideas").count
         out.report = BackupReport(goals: out.goals.count, tasks: out.tasks.count, timelogs: out.logs.count,
                                   runs: out.runs.count, ideas: out.ideas?.count ?? 0, skipped: 0)
@@ -279,6 +287,7 @@ public enum Backup {
         x.workdir = J.str(d["workdir"]) ?? ""
         x.sample = J.bool(d["sample"]) ?? false
         x.createdAt = J.date(d["createdAt"])
+        x.project = J.id(d["project"])
         return x
     }
 
@@ -312,6 +321,7 @@ public enum Backup {
         r.startedAt = J.date(d["startedAt"])
         r.endedAt = J.date(d["endedAt"])
         r.createdAt = J.date(d["createdAt"])
+        r.project = J.id(d["project"]); r.promptId = J.id(d["promptId"])
         return r
     }
 
@@ -382,7 +392,7 @@ public enum Backup {
             "timeBlock": (t.blockStart != nil && t.blockEnd != nil) ? ["start": t.blockStart!, "end": t.blockEnd!] as Any : NSNull(),
             "estimateMin": n(t.estimateMin), "status": t.status.rawValue, "completedAt": d(t.completedAt),
             "frogDate": n(t.frogDate), "order": t.order, "tags": t.tags, "pomodoros": t.pomodoros, "workdir": t.workdir,
-            "sample": t.sample, "createdAt": d(t.createdAt),
+            "sample": t.sample, "createdAt": d(t.createdAt), "project": n(t.project),
         ] }
         let logs: [[String: Any]] = b.logs.map { l in [
             "_id": l.id, "task": n(l.task), "start": d(l.start), "end": d(l.end), "kind": l.kind.rawValue,
@@ -392,6 +402,7 @@ public enum Backup {
             "_id": r.id, "task": n(r.task), "agentId": r.agentId, "agentName": r.agentName, "mode": r.mode,
             "allowWrite": r.allowWrite, "workdir": r.workdir, "prompt": r.prompt, "status": r.status, "output": r.output,
             "hint": r.hint, "error": r.error, "startedAt": d(r.startedAt), "endedAt": d(r.endedAt), "createdAt": d(r.createdAt),
+            "project": n(r.project), "promptId": n(r.promptId),
         ] }
         let ideas: [[String: Any]] = (b.ideas ?? []).map { i in [
             "_id": i.id, "title": i.title, "pitch": i.pitch, "fit": i.fit, "revenueModel": i.revenueModel,
@@ -400,10 +411,11 @@ public enum Backup {
             "firstSteps": i.firstSteps, "risks": i.risks, "status": i.status, "goal": n(i.goal), "agent": i.agent,
             "createdAt": d(i.createdAt),
         ] }
-        let root: [String: Any] = [
+        var root: [String: Any] = [
             "app": "FrogFirst", "version": 1, "exportedAt": J.iso.string(from: now), "source": "macos",
             "settings": settings, "goals": goals, "tasks": tasks, "timelogs": logs, "runs": runs, "ideas": ideas,
         ]
+        if let pd = b.projectData { root.merge(projectDict(pd)) { a, _ in a } }
         return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
     }
 }

@@ -78,7 +78,9 @@ struct DelegateSheet: View {
         .frame(width: 560)
         .onAppear {
             if !ai.agent(agentId).available, let first = available.first { agentId = first.id }
-            workdir = task.workdir.isEmpty ? (store.settings.recentWorkdirs.first ?? store.settings.defaultWorkdir) : task.workdir
+            let projectFolder = store.project(task.projectId)?.folder ?? ""
+            workdir = !task.workdir.isEmpty ? task.workdir
+                : (!projectFolder.isEmpty ? projectFolder : (store.settings.recentWorkdirs.first ?? store.settings.defaultWorkdir))
         }
         .onChange(of: workdir) { outside = nil; error = nil }
     }
