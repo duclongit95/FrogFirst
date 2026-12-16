@@ -100,6 +100,9 @@ import FrogCore
     var gitOutcome: String = "" // kept | discarded
     var verifyResult: String = "" // Markdown of the acceptance check
     var summarized: Bool = false // written to the project log
+    var stepIds: [String] = [] // open sub-tasks sent as numbered steps (delegated tasks)
+    var stepsDoneIds: [String] = [] // sub-tasks the agent reported as done (ticked automatically)
+    var gitNote: String = "" // why no ai/ branch was created
 
     init(uid: String = Backup.newId(), taskId: String?, agentId: String) { self.uid = uid; self.taskId = taskId; self.agentId = agentId }
 }

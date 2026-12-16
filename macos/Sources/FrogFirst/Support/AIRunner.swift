@@ -291,12 +291,23 @@ final class AIRunner {
         input.keyArea = task.keyArea.isEmpty ? (goal?.keyArea ?? "") : task.keyArea
         input.abcde = task.abcde; input.dueDate = task.dueDate
         input.goalTitle = goal?.title; input.goalDescription = goal?.details ?? ""
-        input.steps = store.all(TaskItem.self).filter { $0.parentId == task.uid && $0.status.isOpen }
-            .sorted { $0.order < $1.order }.map(\.title)
+        let steps = store.all(TaskItem.self).filter { $0.parentId == task.uid && $0.status.isOpen }.sorted { $0.order < $1.order }
+        input.steps = steps.map(\.title)
         input.note = note; input.language = store.settings.language; input.allowWrite = allowWrite; input.workdir = workdir
+        if let p = store.project(task.projectId) {
+            input.projectName = p.name; input.projectNotes = Secrets.redact(p.notes).0; input.projectRisk = p.risk
+        }
 
         let run = makeRun(prompt: AIPrompt.delegate(input), agentId: agentId, workdir: workdir, allowWrite: allowWrite,
                           taskId: task.uid, projectId: task.projectId, promptId: nil)
+        run.stepIds = steps.map(\.uid)
+        // write runs in a git repo work on their own ai/… branch (keep / discard afterwards)
+        if allowWrite, agentId.isCLI, Git.isRepo(workdir) {
+            let slug = Git.slug(task.title)
+            let name = "ai/" + (slug.isEmpty ? "task" : slug) + "-" + String(run.uid.prefix(4))
+            if let prev = Git.startBranch(workdir, name: name) { run.branch = name; run.baseBranch = prev }
+            else { run.gitNote = "dirty" }
+        }
 
         task.workdir = abbreviate(workdir)
         var recent = store.settings.recentWorkdirs.filter { $0 != task.workdir }
@@ -428,6 +439,11 @@ final class AIRunner {
         if let tid = run.taskId, let t = store.task(tid), t.status == .ai_running {
             t.status = status == "completed" ? .review : .todo
             t.updatedAt = Date()
+        }
+        if status == "completed", !run.stepIds.isEmpty,
+           let done = AIPrompt.stepsDone(in: run.output, count: run.stepIds.count) {
+            run.stepsDoneIds = done.map { run.stepIds[$0] }
+            for id in run.stepsDoneIds { if let s = store.task(id), s.status.isOpen { s.status = .done; s.completedAt = Date(); s.updatedAt = Date() } }
         }
         store.save()
         store.revision += 1

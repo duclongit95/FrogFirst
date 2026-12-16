@@ -28,6 +28,10 @@ public struct DelegateInput: Sendable {
     public var language = "vi"
     public var allowWrite = false
     public var workdir = ""
+    /// Project the task belongs to: name, notes & conventions (already redacted), risk level.
+    public var projectName = ""
+    public var projectNotes = ""
+    public var projectRisk = ""
     public init(title: String) { self.title = title }
 }
 
@@ -51,15 +55,34 @@ public enum AIPrompt {
         }
         let note = p.note.trimmingCharacters(in: .whitespacesAndNewlines)
         if !note.isEmpty { l += ["", "## Additional instructions", note] }
+        let notes = p.projectNotes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !p.projectName.isEmpty || !notes.isEmpty {
+            l += ["", "## Project" + (p.projectName.isEmpty ? "" : ": \(p.projectName)")]
+            if !notes.isEmpty { l += ["Notes & conventions of this project (follow them; they override your defaults):", "", notes] }
+        }
         l += ["", "## Rules"]
         l.append("- Work only inside the working folder" + (p.workdir.isEmpty ? "" : " (\(p.workdir))") + ". Do not read or change anything outside it.")
         l.append("- Never run destructive commands (rm -rf, git reset --hard, force push, dropping databases, deleting user data).")
         l.append(p.allowWrite
                  ? "- You may create and edit files in the working folder. Keep changes minimal and focused on this task."
                  : "- Read-only: do NOT modify any files. Analyse and propose changes instead.")
+        if !p.projectRisk.isEmpty { l += ProjectAI.riskRules(p.projectRisk).map { "- " + $0 } }
         l.append("- Finish with a short summary: what you did, what is left, and anything the user must check.")
+        if !p.steps.isEmpty {
+            l.append("- The very last line of your answer must be `\(stepsMarker) ` followed by the numbers of the steps above that you fully completed, comma-separated (e.g. `\(stepsMarker) 1,2,4`), or `\(stepsMarker) none`.")
+        }
         l.append("- Reply in \(languageName(p.language)).")
         return l.joined(separator: "\n")
+    }
+
+    public static let stepsMarker = "FROGFIRST_STEPS_DONE:"
+
+    /// 0-based indexes of the steps the agent reported as done (last marker line wins), limited to `count`.
+    public static func stepsDone(in output: String, count: Int) -> [Int]? {
+        guard let line = output.components(separatedBy: .newlines).last(where: { $0.contains(stepsMarker) }) else { return nil }
+        let tail = line.components(separatedBy: stepsMarker).last ?? ""
+        let nums = tail.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        return Array(Set(nums.filter { $0 >= 1 && $0 <= count }.map { $0 - 1 })).sorted()
     }
 }
 

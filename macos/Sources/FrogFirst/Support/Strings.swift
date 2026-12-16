@@ -684,6 +684,10 @@ enum Strings {
         "an.feedback": "💬 Góp ý / trả lời",
         "an.hideFeedback": "💬 Ẩn góp ý",
         "an.feedbackHint": "Không bắt buộc. Bấm ↻ Tạo lại ở trên — AI sẽ dùng câu trả lời và góp ý này.",
+        "ai.branchNote": "Nếu thư mục là repo git sạch, AI sẽ làm trên nhánh riêng ai/… — xong bạn xem diff rồi Giữ (commit) hoặc Bỏ.",
+        "run.stepsDone": "AI báo xong {n}/{t} bước",
+        "run.stepsDoneHint": "Các việc con tương ứng đã được tick. Kiểm tra lại trước khi đánh dấu xong cả việc.",
+        "run.gitDirty": "⚠ Repo đang có thay đổi chưa commit (kể cả file mới chưa theo dõi) nên AI làm thẳng trên nhánh hiện tại, không có nút Bỏ. Commit hoặc .gitignore trước để lần sau có nhánh riêng.",
     ]
     static let en: [String: String] = [
         "abcde.A": "A – Must do",
@@ -1368,6 +1372,10 @@ enum Strings {
         "an.feedback": "💬 Feedback / answers",
         "an.hideFeedback": "💬 Hide feedback",
         "an.feedbackHint": "Optional. Press ↻ Regenerate above — the AI will use these answers and this feedback.",
+        "ai.branchNote": "If the folder is a clean git repo, the AI works on its own ai/… branch — review the diff, then Keep (commit) or Discard.",
+        "run.stepsDone": "AI reports {n}/{t} steps done",
+        "run.stepsDoneHint": "Those sub-tasks were ticked. Check them before marking the whole task done.",
+        "run.gitDirty": "⚠ The repo had uncommitted changes (including untracked files), so the AI worked on the current branch with no Discard. Commit or .gitignore them first to get a separate branch.",
     ]
     static let viLists: [String: [String]] = [
         "pomo.guide": ["Chọn một việc duy nhất – tốt nhất là con ếch của ngày.", "Làm tập trung trọn vẹn cho tới khi chuông reo. Không email, không chat.", "Bị gián đoạn? Bấm ⚡ để ghi lại, ghi chú việc phát sinh rồi quay lại ngay.", "Nghỉ ngắn 5 phút: đứng dậy, uống nước, rời màn hình.", "Sau 4 pomodoro, nghỉ dài 15–30 phút.", "Cuối ngày xem lại số 🍅 và số lần gián đoạn để cải thiện."],

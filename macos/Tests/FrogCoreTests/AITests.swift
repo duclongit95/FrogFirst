@@ -65,3 +65,22 @@ private let HOME = "/Users/me"
     #expect(AIHints.exitError(code: 1, output: "a\nb\nc\nd\ne\n") == "exit code 1: b\nc\nd\ne")
     #expect(AIHints.exitError(code: 2, output: "") == "exit code 2: (no output)")
 }
+
+@Test func delegateIncludesProjectNotesAndStepsMarker() {
+    var i = DelegateInput(title: "Viết logic")
+    i.steps = ["Thêm hàm", "Viết test"]
+    i.projectName = "FrogFirst"; i.projectNotes = "## Quy ước\n- Code tiếng Anh"; i.projectRisk = "production"
+    let p = AIPrompt.delegate(i)
+    #expect(p.contains("## Project: FrogFirst"))
+    #expect(p.contains("Code tiếng Anh"))
+    #expect(p.contains("-WhatIf"))
+    #expect(p.contains(AIPrompt.stepsMarker))
+    #expect(!AIPrompt.delegate(DelegateInput(title: "x")).contains(AIPrompt.stepsMarker))
+}
+
+@Test func parsesStepsDone() {
+    let out = "Done.\nFROGFIRST_STEPS_DONE: 1, 3\nsome\n`FROGFIRST_STEPS_DONE: 2,4,9`"
+    #expect(AIPrompt.stepsDone(in: out, count: 4) == [1, 3])
+    #expect(AIPrompt.stepsDone(in: "FROGFIRST_STEPS_DONE: none", count: 3) == [])
+    #expect(AIPrompt.stepsDone(in: "no marker", count: 3) == nil)
+}

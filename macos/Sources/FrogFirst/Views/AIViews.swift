@@ -48,7 +48,10 @@ struct DelegateSheet: View {
                 }
                 if agentId.isCLI {
                     Toggle(l.t("ai.allowWrite"), isOn: $allowWrite)
-                    if allowWrite { Text(l.t("ai.writeWarn")).font(.caption).foregroundStyle(.orange) }
+                    if allowWrite {
+                        Text(l.t("ai.writeWarn")).font(.caption).foregroundStyle(.orange)
+                        Text(l.t("ai.branchNote")).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(l.t("ai.extra")).font(.caption).foregroundStyle(.secondary)
@@ -135,6 +138,14 @@ struct RunViewer: View {
                         .padding(10).background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 }
                 if !run.hint.isEmpty { Text(run.hint).font(.callout).textSelection(.enabled) }
+                if !run.stepIds.isEmpty && run.status == "completed" {
+                    HStack {
+                        Chip(text: l.t("run.stepsDone", ["n": run.stepsDoneIds.count, "t": run.stepIds.count]),
+                             color: run.stepsDoneIds.count == run.stepIds.count ? Theme.frog : .orange)
+                        Text(l.t("run.stepsDoneHint")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if run.gitNote == "dirty" { Text(l.t("run.gitDirty")).font(.caption).foregroundStyle(.orange) }
                 RunProjectTools(run: run)
                 HStack {
                     Text(l.t("ai.output")).font(.headline)
