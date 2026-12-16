@@ -96,6 +96,9 @@ import FrogCore
     var projectId: String?
     var promptId: String?
     var branch: String = "" // git branch created for a write run
+    var baseBranch: String = "" // branch to return to when the AI changes are discarded
+    var gitOutcome: String = "" // kept | discarded
+    var verifyResult: String = "" // Markdown of the acceptance check
     var summarized: Bool = false // written to the project log
 
     init(uid: String = Backup.newId(), taskId: String?, agentId: String) { self.uid = uid; self.taskId = taskId; self.agentId = agentId }

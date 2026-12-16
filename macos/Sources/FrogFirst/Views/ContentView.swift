@@ -8,6 +8,7 @@ struct ContentView: View {
     @Query private var tasks: [TaskItem]
     @Query private var goals: [GoalItem]
     @State private var shortcuts = Shortcuts()
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var ui = ui
@@ -49,7 +50,11 @@ struct ContentView: View {
             case .run(let id): RunViewer(runId: id)
             }
         }
-        .onAppear { shortcuts.install(ui: ui, store: store) }
+        .onAppear {
+            shortcuts.install(ui: ui, store: store)
+            GlobalHotKey.shared.action = { openWindow(id: "capture"); NSApp.activate(ignoringOtherApps: true) }
+            GlobalHotKey.shared.register()
+        }
     }
 
     @ViewBuilder private var detail: some View {

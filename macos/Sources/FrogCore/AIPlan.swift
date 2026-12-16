@@ -46,6 +46,7 @@ public struct PlanTaskInput: Sendable {
     public var plannedDate: String?
     public var consequence: String, description: String
     public var subtasks: Int, pomodoros: Int
+    public var project: String? // project name, if any
     public init(id: String, title: String, goal: String? = nil, abcde: Abcde? = nil, rank: Int? = nil, impact: Int = 5, effort: Int = 5,
                 value: Double = 1, top20: Bool = false, urgent: Bool = false, due: Date? = nil, quadrant: Quadrant = .Q4,
                 estimateMin: Int? = nil, status: TaskStatus = .todo, plannedDate: String? = nil, consequence: String = "",
@@ -124,6 +125,7 @@ public enum AIPlanLogic {
                 "plannedDate": t.plannedDate, "consequence": t.consequence.isEmpty ? nil : s(t.consequence, 160),
                 "description": t.description.isEmpty ? nil : s(t.description, 200),
                 "subtasks": t.subtasks > 0 ? t.subtasks : nil, "pomodorosDone": t.pomodoros > 0 ? t.pomodoros : nil,
+                "project": t.project,
             ]) },
             "doneLast7Days": doneRecent.prefix(40).map { compact(["title": $0.title, "doneAt": $0.at.map { Day.ymd($0) }]) },
             "note": note.isEmpty ? nil : s(note, 1000),

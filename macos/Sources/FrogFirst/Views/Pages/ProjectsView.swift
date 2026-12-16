@@ -221,12 +221,13 @@ struct ProjectOverviewTab: View {
                         }
                     }
                     ProjectInboxCard(project: project)
+                    ProjectAIToolsCard(project: project)
                 }
                 VStack(alignment: .leading, spacing: 14) {
                     Card {
                         LabeledContent(l.t("proj.folder")) {
                             HStack {
-                                Text(project.folder.isEmpty ? "—" : project.folder).font(.caption.monospaced()).lineLimit(1)
+                                TextField("~/Desktop/Projects/…", text: $project.folder).font(.caption.monospaced()).textFieldStyle(.roundedBorder)
                                 Button(l.t("ai.pick")) { if let f = ai.pickFolder(start: project.folder.isEmpty ? store.settings.defaultWorkdir : project.folder) { project.folder = f } }
                                     .controlSize(.small)
                             }
@@ -517,14 +518,3 @@ struct ProjectLogTab: View {
     }
 }
 
-// Placeholders replaced in phase 9.
-struct ProjectComposeTab: View {
-    @Environment(L10n.self) private var l
-    let project: ProjectItem
-    var body: some View { EmptyHint(text: l.t("common.phaseSoon", ["phase": 9])) }
-}
-struct ProjectLibraryTab: View {
-    @Environment(L10n.self) private var l
-    let project: ProjectItem
-    var body: some View { EmptyHint(text: l.t("common.phaseSoon", ["phase": 9])) }
-}

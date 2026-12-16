@@ -101,13 +101,16 @@ final class PlanController {
         let goals = store.all(GoalItem.self)
         let board = Board(tasks: tasks, goals: goals, settings: store.settings)
         let subCount = Dictionary(grouping: tasks.filter { $0.parentId != nil && $0.status.isOpen }, by: { $0.parentId! }).mapValues(\.count)
+        let projectNames = Dictionary(store.all(ProjectItem.self).map { ($0.uid, $0.name) }, uniquingKeysWith: { a, _ in a })
         let inputs: [PlanTaskInput] = tasks.filter { $0.parentId == nil }.map { t in
             let a = board.a(t)
-            return PlanTaskInput(id: t.uid, title: t.title, goal: t.goalId, abcde: t.abcde, rank: t.abcdeRank, impact: t.impact,
+            var input = PlanTaskInput(id: t.uid, title: t.title, goal: t.goalId, abcde: t.abcde, rank: t.abcdeRank, impact: t.impact,
                                  effort: t.effort, value: a?.value ?? 1, top20: a?.top20 ?? false, urgent: a?.urgent ?? false,
                                  due: t.dueDate, quadrant: a?.effectiveQuadrant ?? .Q4, estimateMin: t.estimateMin, status: t.status,
                                  plannedDate: t.plannedDate, consequence: t.consequence, description: t.details,
                                  subtasks: subCount[t.uid] ?? 0, pomodoros: t.pomodoros)
+            input.project = t.projectId.flatMap { projectNames[$0] }
+            return input
         }
         let goalInputs: [PlanGoalInput] = goals.map { g in
             let mine = tasks.filter { $0.goalId == g.uid && $0.parentId == nil && $0.status != .archived }

@@ -9,6 +9,7 @@ struct FrogFirstApp: App {
     @State private var ai: AIRunner
     @State private var planner: PlanController
     @State private var ideas: IdeasController
+    @State private var brain: ProjectBrain
     @State private var l10n = L10n()
     @State private var ui = UIState()
 
@@ -20,6 +21,7 @@ struct FrogFirstApp: App {
         _ai = State(initialValue: ai)
         _planner = State(initialValue: PlanController(store: store, ai: ai))
         _ideas = State(initialValue: IdeasController(store: store, ai: ai))
+        _brain = State(initialValue: ProjectBrain(store: store, ai: ai))
         // Needed when launched as a bare SwiftPM executable (`swift run`); harmless inside the .app bundle.
         NSApplication.shared.setActivationPolicy(.regular)
     }
@@ -34,6 +36,7 @@ struct FrogFirstApp: App {
                 .environment(ai)
                 .environment(planner)
                 .environment(ideas)
+                .environment(brain)
                 .modelContainer(store.container)
                 .onAppear { l10n.language = store.settings.language }
                 .onChange(of: store.settings.language) { _, v in l10n.language = v }
@@ -51,6 +54,16 @@ struct FrogFirstApp: App {
                 Button(l10n.t("keys.newTask")) { ui.newTask = NewTaskRequest() }.keyboardShortcut("n")
             }
         }
+
+        Window("FrogFirst – Capture", id: "capture") {
+            CaptureView()
+                .environment(store)
+                .environment(l10n)
+                .environment(brain)
+                .modelContainer(store.container)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
 
         MenuBarExtra {
             MenuBarContent()

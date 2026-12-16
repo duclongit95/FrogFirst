@@ -135,6 +135,7 @@ struct RunViewer: View {
                         .padding(10).background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 }
                 if !run.hint.isEmpty { Text(run.hint).font(.callout).textSelection(.enabled) }
+                RunProjectTools(run: run)
                 HStack {
                     Text(l.t("ai.output")).font(.headline)
                     Spacer()

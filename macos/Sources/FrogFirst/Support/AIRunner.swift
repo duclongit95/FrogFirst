@@ -127,6 +127,8 @@ final class AIRunner {
     @ObservationIgnored private var watchers: [String: Timer] = [:]
     @ObservationIgnored private var flushTimer: Timer?
     @ObservationIgnored private let store: AppStore
+    /// Called when a run ends (completed / failed / cancelled), e.g. to write the project log.
+    @ObservationIgnored var onRunFinished: ((AgentRunItem) -> Void)?
     static let maxConcurrent = 3
     static let timeout: TimeInterval = 60 * 60
 
@@ -293,15 +295,8 @@ final class AIRunner {
             .sorted { $0.order < $1.order }.map(\.title)
         input.note = note; input.language = store.settings.language; input.allowWrite = allowWrite; input.workdir = workdir
 
-        let run = AgentRunItem(taskId: task.uid, agentId: agentId.rawValue) // id created before anything starts
-        run.projectId = task.projectId
-        run.agentName = agentId.displayName
-        run.mode = agentId.isCLI ? "auto" : "handoff"
-        run.allowWrite = allowWrite
-        run.workdir = workdir
-        run.prompt = AIPrompt.delegate(input)
-        run.status = "queued"
-        store.context.insert(run)
+        let run = makeRun(prompt: AIPrompt.delegate(input), agentId: agentId, workdir: workdir, allowWrite: allowWrite,
+                          taskId: task.uid, projectId: task.projectId, promptId: nil)
 
         task.workdir = abbreviate(workdir)
         var recent = store.settings.recentWorkdirs.filter { $0 != task.workdir }
@@ -312,9 +307,51 @@ final class AIRunner {
         task.quadrant = .Q3
         task.updatedAt = Date()
         store.save()
-
-        if agentId == .antigravity { startHandoff(run) } else { queue.append(run.uid); pump() }
+        launch(run)
         return run
+    }
+
+    /// Runs a ready-made prompt (e.g. from the project prompt library) in a folder.
+    /// Folder problems throw and are not saved as runs. With `gitBranch`, a write run works on a new `ai/…` branch.
+    @discardableResult
+    func startRun(prompt: String, agentId: AgentId, workdir raw: String, allowWrite: Bool, taskId: String? = nil,
+                  projectId: String? = nil, promptId: String? = nil, branchName: String? = nil) throws -> AgentRunItem {
+        guard agent(agentId).available else { throw DelegateError.unavailable }
+        let workdir: String
+        switch check(raw) {
+        case .ok(let p): workdir = p
+        case .outside(let w, let allow): throw DelegateError.outsideRoots(workdir: w, allowable: allow)
+        case .denied(_, let r): throw DelegateError.denied(r)
+        case .missing(let p): throw DelegateError.missing(p)
+        case .required: throw DelegateError.required
+        }
+        let run = makeRun(prompt: prompt, agentId: agentId, workdir: workdir, allowWrite: allowWrite,
+                          taskId: taskId, projectId: projectId, promptId: promptId)
+        if allowWrite, agentId.isCLI, let name = branchName, let prev = Git.startBranch(workdir, name: name) {
+            run.branch = name; run.baseBranch = prev
+        }
+        store.save()
+        launch(run)
+        return run
+    }
+
+    private func makeRun(prompt: String, agentId: AgentId, workdir: String, allowWrite: Bool, taskId: String?,
+                         projectId: String?, promptId: String?) -> AgentRunItem {
+        let run = AgentRunItem(taskId: taskId, agentId: agentId.rawValue) // id created before anything starts
+        run.projectId = projectId
+        run.promptId = promptId
+        run.agentName = agentId.displayName
+        run.mode = agentId.isCLI ? "auto" : "handoff"
+        run.allowWrite = allowWrite
+        run.workdir = workdir
+        run.prompt = prompt
+        run.status = "queued"
+        store.context.insert(run)
+        return run
+    }
+
+    private func launch(_ run: AgentRunItem) {
+        if run.agentId == AgentId.antigravity.rawValue { startHandoff(run) } else { queue.append(run.uid); pump() }
     }
 
     func runItem(_ uid: String) -> AgentRunItem? {
@@ -394,6 +431,7 @@ final class AIRunner {
         }
         store.save()
         store.revision += 1
+        onRunFinished?(run)
     }
 
     func cancel(_ uid: String) {
@@ -453,12 +491,13 @@ final class AIRunner {
     /// Kills a running think started with `key`.
     func cancelThink(_ key: String) { thinking[key]?.kill() }
 
-    func think(agentId: AgentId, prompt: String, model: String? = nil, timeout: TimeInterval = 15 * 60, key: String? = nil) async -> ThinkResult {
+    func think(agentId: AgentId, prompt: String, model: String? = nil, timeout: TimeInterval = 15 * 60, key: String? = nil,
+               cwd: String? = nil) async -> ThinkResult {
         let started = Date()
         guard agentId.isCLI, let path = agent(agentId).path else {
             return ThinkResult(output: "", error: "\(agentId.displayName) is not available on this Mac", hint: "", ok: false, ms: 0)
         }
-        let dir = AppStore.supportDir.appendingPathComponent("plans", isDirectory: true)
+        let dir = cwd.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? AppStore.supportDir.appendingPathComponent("plans", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var taskFile: String?
         if agentId == .agy {

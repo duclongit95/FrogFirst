@@ -163,6 +163,10 @@ struct MenuBarContent: View {
             Button(l.t("pomo.stop")) { pomo.stop() }
         }
         Divider()
+        Button(l.t("capture.menu")) {
+            openWindow(id: "capture")
+            NSApp.activate(ignoringOtherApps: true)
+        }
         Button(l.t("menu.open")) {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
