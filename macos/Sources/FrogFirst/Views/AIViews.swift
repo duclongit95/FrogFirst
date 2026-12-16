@@ -104,6 +104,7 @@ struct RunViewer: View {
     let runId: String
     @State private var pasted = ""
     @State private var showPrompt = false
+    @State private var rawText = false
 
     var body: some View {
         if let run = runs.first(where: { $0.uid == runId }) {
@@ -132,18 +133,32 @@ struct RunViewer: View {
                         .padding(10).background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 }
                 if !run.hint.isEmpty { Text(run.hint).font(.callout).textSelection(.enabled) }
+                HStack {
+                    Text(l.t("ai.output")).font(.headline)
+                    Spacer()
+                    Picker("", selection: $rawText) {
+                        Text("Markdown").tag(false)
+                        Text(l.t("ai.rawText")).tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 200)
+                }
                 ScrollViewReader { proxy in
                     ScrollView {
-                        Text(run.output.isEmpty ? l.t("ai.noOutput") : run.output)
-                            .font(.system(.callout, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
+                        Group {
+                            if run.output.isEmpty {
+                                Text(l.t("ai.noOutput")).foregroundStyle(.secondary)
+                            } else if rawText || run.status == "running" {
+                                Text(run.output).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                            } else {
+                                MarkdownView(text: run.output)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
                         Color.clear.frame(height: 1).id("end")
                     }
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
-                    .onChange(of: run.output) { proxy.scrollTo("end", anchor: .bottom) }
-                    .onAppear { proxy.scrollTo("end", anchor: .bottom) }
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                    .onChange(of: run.output) { if run.status == "running" { proxy.scrollTo("end", anchor: .bottom) } }
                 }
                 if run.status == "handoff" {
                     Text(l.t("ai.handoffHelp")).font(.callout)
@@ -152,8 +167,9 @@ struct RunViewer: View {
                         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
                 }
                 DisclosureGroup(l.t("ai.prompt"), isExpanded: $showPrompt) {
-                    ScrollView { Text(run.prompt).font(.caption.monospaced()).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
-                        .frame(maxHeight: 160)
+                    ScrollView { MarkdownView(text: run.prompt).font(.callout).padding(10) }
+                        .frame(maxHeight: 180)
+                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
                 }
                 HStack {
                     if ["queued", "running", "handoff"].contains(run.status) {
@@ -168,7 +184,7 @@ struct RunViewer: View {
                 }
             }
             .padding(20)
-            .frame(width: 760, height: 620)
+            .frame(minWidth: 760, idealWidth: 880, minHeight: 620, idealHeight: 760)
         } else {
             Text("—").padding(40).onAppear { dismiss() }
         }
