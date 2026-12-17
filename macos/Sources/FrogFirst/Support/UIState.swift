@@ -24,11 +24,12 @@ enum AppSheet: Identifiable {
 /// Window-level UI state shared by pages (selected task drawer, Frog Mode, sheets).
 @MainActor @Observable
 final class UIState {
-    var page: Page? = .today
+    /// Switching pages closes the task drawer (it belongs to the page it was opened from).
+    var page: Page? = .today { didSet { if oldValue != page { inspected = nil } } }
     var inspected: String? // task uid shown in the inspector
     var frogMode: String? // task uid in Frog Mode
     var sheet: AppSheet?
-    var project: String? // project uid open on the Projects page
+    var project: String? { didSet { if oldValue != project { inspected = nil } } } // project uid open on the Projects page
     var projectTab = "overview"
     var composeRequest = "" // pre-filled request for the compose tab
     var analyzeRequest = "" // pre-filled request for the analyze tab
