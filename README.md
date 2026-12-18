@@ -13,7 +13,7 @@ Yêu cầu: macOS 15+ (đang dùng trên macOS 27), Xcode (Swift 6).
 ```bash
 cd ~/Desktop/Projects/FrogFirst/macos
 swift test                    # 42 unit test của phần logic (FrogCore)
-./scripts/make-app.sh         # build release → ~/Applications/FrogFirst.app (ký ad-hoc, chạy cục bộ)
+./macos/scripts/make-app.sh       # build release → ~/Applications/FrogFirst.app (ký ad-hoc, chạy cục bộ)
 open ~/Applications/FrogFirst.app
 ```
 

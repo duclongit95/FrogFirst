@@ -5,3 +5,4 @@ logs/
 macos/.build/
 macos/build/
 macos/.swiftpm/
+.vscode/

@@ -463,8 +463,6 @@ final class AIRunner {
         }
     }
 
-    func isLive(_ uid: String) -> Bool { live[uid] != nil }
-
     // MARK: Antigravity IDE handoff
 
     private func startHandoff(_ run: AgentRunItem) {
