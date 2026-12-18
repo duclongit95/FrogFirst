@@ -233,14 +233,14 @@ final class ProjectBrain {
         return ProjectAI.normalizeAnalysis(raw)
     }
 
-    /// Creates the picked tasks (with steps as sub-tasks), optional frog for today and missing milestones.
-    @discardableResult
     func deleteAnalysis(_ log: ProjectLogItem) {
         if analysisLog[log.projectId] == log.uid { analysisLog[log.projectId] = nil }
         store.context.delete(log)
         store.save()
     }
 
+    /// Creates the picked tasks (with steps as sub-tasks), optional frog for today and missing milestones.
+    @discardableResult
     func createFromAnalysis(_ p: ProjectItem, _ a: Analysis, picked: Set<Int>, frogToday: Bool, milestones: Bool, log: ProjectLogItem? = nil) -> Int {
         var made: [Int: TaskItem] = [:]
         let vi = language != "en"

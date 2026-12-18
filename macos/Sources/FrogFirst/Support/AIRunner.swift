@@ -451,7 +451,7 @@ final class AIRunner {
     }
 
     func cancel(_ uid: String) {
-        guard let run = runItem(uid) else { return }
+        guard runItem(uid) != nil else { return }
         queue.removeAll { $0 == uid }
         if let p = live[uid] { p.kill() }
         finish(uid, status: "cancelled", error: "", output: live[uid]?.buffer.text)
