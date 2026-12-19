@@ -6,3 +6,7 @@ macos/.build/
 macos/build/
 macos/.swiftpm/
 .vscode/
+backups/
+data/
+AGENTS.md
+CLAUDE.md
