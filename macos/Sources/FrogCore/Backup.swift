@@ -128,6 +128,8 @@ public struct BSettings: Equatable, Sendable {
     public var ideaAnonymous = true
     public var ideaCapital = "Có thể bỏ thêm vốn nếu đáng"
     public var allowedRoots = ["~/Desktop/Projects"]
+    /// Folder for the daily automatic backups (and the default place for manual exports).
+    public var backupFolder = "~/Desktop/Projects/FrogFirst/backups"
     public init() {}
 
     /// JSON-ready dictionary (same keys as the web version).
@@ -141,6 +143,7 @@ public struct BSettings: Equatable, Sendable {
             "workdayStart": workdayStart, "eveningReminder": eveningReminder, "eveningReminderTime": eveningReminderTime,
             "ideaProfile": ideaProfile, "ideaKeyArea": ideaKeyArea, "ideaComputerOnly": ideaComputerOnly,
             "ideaAnonymous": ideaAnonymous, "ideaCapital": ideaCapital, "allowedRoots": allowedRoots,
+            "backupFolder": backupFolder,
         ]
     }
 
@@ -352,6 +355,7 @@ public enum Backup {
         if d["keyAreas"] is [Any] { s.keyAreas = J.strings(d["keyAreas"]) }
         s.defaultWorkdir = J.str(d["defaultWorkdir"]).flatMap { $0.isEmpty ? nil : $0 } ?? def.defaultWorkdir
         s.recentWorkdirs = Array(J.strings(d["recentWorkdirs"]).prefix(8))
+        s.backupFolder = J.str(d["backupFolder"]).flatMap { $0.isEmpty ? nil : $0 } ?? def.backupFolder
         s.pomodoroWork = ranged(d["pomodoroWork"], 1, 120, def.pomodoroWork)
         s.pomodoroShortBreak = ranged(d["pomodoroShortBreak"], 1, 60, def.pomodoroShortBreak)
         s.pomodoroLongBreak = ranged(d["pomodoroLongBreak"], 1, 90, def.pomodoroLongBreak)

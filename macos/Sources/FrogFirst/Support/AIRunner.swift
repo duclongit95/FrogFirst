@@ -389,7 +389,10 @@ final class AIRunner {
         }
         let args = CLIArgs.build(agent: agentId, allowWrite: run.allowWrite, model: nil, plan: false, taskFile: taskFile,
                                  help: agent(agentId).help)
-        let proc = CLIProcess(cmd: path, args: args, cwd: run.workdir, env: environment)
+        guard let launch = command(agentId, path: path, args: args, workdir: run.workdir) else {
+            finish(run.uid, status: "failed", error: "sandbox-exec not found: Antigravity CLI is only run inside a sandbox.", output: nil); return
+        }
+        let proc = CLIProcess(cmd: launch.cmd, args: launch.args, cwd: run.workdir, env: environment)
         let uid = run.uid
         do {
             try proc.run(stdin: agentId == .claude ? run.prompt : nil, timeout: Self.timeout) { [weak self] code in
@@ -402,6 +405,14 @@ final class AIRunner {
         run.status = "running"
         run.startedAt = Date()
         store.save()
+    }
+
+    /// Antigravity CLI always runs inside the macOS sandbox (writes only in the working folder); nil when sandbox-exec is missing.
+    private func command(_ agentId: AgentId, path: String, args: [String], workdir: String) -> (cmd: String, args: [String])? {
+        guard agentId == .agy else { return (path, args) }
+        guard FileManager.default.isExecutableFile(atPath: Sandbox.exec) else { return nil }
+        let real = URL(fileURLWithPath: workdir).resolvingSymlinksInPath().path
+        return Sandbox.wrap(cmd: path, args: args, workdir: real, home: home)
     }
 
     private func writeTaskFile(_ run: AgentRunItem) throws -> String {
@@ -522,7 +533,10 @@ final class AIRunner {
             taskFile = rel
         }
         let args = CLIArgs.build(agent: agentId, allowWrite: false, model: model, plan: true, taskFile: taskFile, help: agent(agentId).help)
-        let proc = CLIProcess(cmd: path, args: args, cwd: dir.path, env: environment)
+        guard let launch = command(agentId, path: path, args: args, workdir: dir.path) else {
+            return ThinkResult(output: "", error: "sandbox-exec not found: Antigravity CLI is only run inside a sandbox.", hint: "", ok: false, ms: 0)
+        }
+        let proc = CLIProcess(cmd: launch.cmd, args: launch.args, cwd: dir.path, env: environment)
         if let key { thinking[key] = proc }
         defer { if let key { thinking[key] = nil } }
         let code: Int32 = await withCheckedContinuation { cont in

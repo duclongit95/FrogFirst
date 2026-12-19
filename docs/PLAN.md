@@ -24,3 +24,14 @@ FrogFirst is now a single native SwiftUI app (`macos/`). The former web version
 - Urgent: dueDate ≤ end of (today + urgentDays). Important: A/B or impact ≥ 7.
 - Quadrant: E→Q4, D→Q3, else urgent+important Q1, important Q2, urgent Q3, else Q4; manual override wins.
 - Frog: open A tasks by ABCDE → rank → value; else top value of the vital few.
+
+## Workday & Daily Plan Suggestion
+- Next workday (`Day.nextWorkday`): Mon–Thu advance by 1 day; Friday, Saturday, and Sunday all advance to the next Monday.
+- Scope (`DailyPlan.suggest`): considers open top-level tasks (`status.isOpen && parent == nil`) for a target `date` and `capacityMin` (default 360 min); returns `frog`, `main`, `carryover`, and `remaining`.
+- Ordering:
+  1. Already scheduled for `date` (`frogDate == date` first, then `plannedDate == date`).
+  2. Due or overdue (overdue → due on `date` → when `date` is Friday, due on the upcoming Saturday/Sunday before the next workday).
+  3. Carryover from earlier days (`plannedDate < date` or `frogDate < date`, not rescheduled to `date`).
+  4. ABCDE (`A → B → C → unlabelled`) → `abcdeRank` asc → `value` desc.
+- D/E exclusion: tasks in group D or E are never auto-suggested into `frog` or `main` (they stay in `remaining`, and in `carryover` if left over from an earlier day; manual `plannedDate`/`frogDate` on `date` is respected without auto-picking D/E as frog).
+- Budgeting & metadata: missing or non-positive estimates fall back to 30 min (`usedDefaultEstimate`); when `capacityMin > 0`, the top eligible task is picked as `frog` (flagging `isOverCapacity` if `plannedMinutes > capacityMin`), and remaining eligible tasks fill `main` within `capacityMin` while overflow lands in `remaining` (`overCapacity`). Each item carries a short `reason` and sets `dueOnWeekend` whenever `dueDate` falls on Saturday or Sunday.

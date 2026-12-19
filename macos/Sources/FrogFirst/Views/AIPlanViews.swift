@@ -85,6 +85,7 @@ struct AIPlanCard: View {
     @State private var picked: Set<Int> = []
     @State private var selectedVersion: String?
     @State private var message: String?
+    @State private var confirmDelete: AIPlanItem?
 
     var body: some View {
         let today = Day.ymd()
@@ -113,6 +114,16 @@ struct AIPlanCard: View {
             default: ready(current!)
             }
         }
+        .confirmationDialog(l.t("plan.deleteConfirm"), isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
+                            presenting: confirmDelete) { p in
+            Button(l.t("common.delete"), role: .destructive) {
+                planner.delete(p); selectedVersion = nil; expanded = false; showFeedback = false; message = nil
+            }
+        } message: { p in Text(l.t(p.status == "accepted" ? "plan.deleteMsgAccepted" : "plan.deleteMsg")) }
+    }
+
+    private func deleteButton(_ p: AIPlanItem) -> some View {
+        Button(l.t("plan.delete"), role: .destructive) { confirmDelete = p }
     }
 
     private var askView: some View {
@@ -144,7 +155,11 @@ struct AIPlanCard: View {
                     .frame(maxHeight: 200)
             }
             CLICheck()
-            AiButtons(label: { l.t("plan.retry", ["ai": $0]) }) { id in planner.create(date: p.date, note: p.note, agent: id); selectedVersion = nil }
+            HStack {
+                AiButtons(label: { l.t("plan.retry", ["ai": $0]) }) { id in planner.create(date: p.date, note: p.note, agent: id); selectedVersion = nil }
+                Spacer()
+                deleteButton(p)
+            }
         }
     }
 
@@ -155,6 +170,7 @@ struct AIPlanCard: View {
             Spacer()
             Button(l.t("plan.details")) { expanded = true }
             Button(l.t("plan.remake")) { showFeedback = true; expanded = true }
+            deleteButton(p)
         }
     }
 
@@ -240,6 +256,8 @@ struct AIPlanCard: View {
                         .buttonStyle(.borderedProminent).tint(Theme.frog)
                     }
                     if !showFeedback { Button(l.t("plan.regenerate")) { showFeedback = true } }
+                    Spacer()
+                    deleteButton(p)
                 }
             }
         }

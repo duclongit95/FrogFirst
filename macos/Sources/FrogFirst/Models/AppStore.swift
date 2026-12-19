@@ -3,6 +3,61 @@ import SwiftData
 import FrogCore
 import Observation
 
+/// Where FrogFirst keeps its files. Everything lives inside the project folder that built the app
+/// (`FrogFirstProjectDir` in Info.plist, written by make-app.sh): `<project>/data` and `<project>/backups`.
+/// Data from the old location (`~/Library/Application Support/FrogFirst`) is copied over once, then removed there.
+enum DataLocation {
+    static let legacy: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("FrogFirst", isDirectory: true)
+
+    /// The FrogFirst project folder, if the app was built by make-app.sh and the folder still exists.
+    static let projectDir: URL? = {
+        guard let path = Bundle.main.object(forInfoDictionaryKey: "FrogFirstProjectDir") as? String, !path.isEmpty else { return nil }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }()
+
+    static let dir: URL = {
+        let fm = FileManager.default
+        let d = projectDir?.appendingPathComponent("data", isDirectory: true) ?? legacy
+        try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+        if d.standardizedFileURL != legacy.standardizedFileURL { migrate(to: d) }
+        return d
+    }()
+
+    /// Copies database, settings, Pomodoro state and plans from the legacy folder (only when `dest` has no database yet),
+    /// and deletes the originals only after every copy succeeded. Backups are moved by AutoBackupController.
+    private static func migrate(to dest: URL) {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: legacy.path),
+              names.contains(where: { $0.hasPrefix("FrogFirst.store") }),
+              !fm.fileExists(atPath: dest.appendingPathComponent("FrogFirst.store").path) else { return }
+        let items = names.filter { $0 != "backups" && $0 != ".DS_Store" }
+        var copied: [URL] = []
+        for name in items {
+            let from = legacy.appendingPathComponent(name), to = dest.appendingPathComponent(name)
+            do {
+                if fm.fileExists(atPath: to.path) { try fm.removeItem(at: to) }
+                try fm.copyItem(at: from, to: to)
+                copied.append(from)
+            } catch {
+                NSLog("FrogFirst data migration failed at \(name): \(error) — keeping the old folder")
+                return
+            }
+        }
+        for url in copied { try? fm.removeItem(at: url) }
+        removeLegacyIfEmpty()
+    }
+
+    static func removeLegacyIfEmpty() {
+        let fm = FileManager.default
+        if let rest = try? fm.contentsOfDirectory(atPath: legacy.path), rest.allSatisfy({ $0 == ".DS_Store" }) {
+            try? fm.removeItem(at: legacy)
+        }
+    }
+}
+
 /// Owns the SwiftData container and the settings file; the single entry point for data operations.
 @MainActor @Observable
 final class AppStore {
@@ -15,12 +70,8 @@ final class AppStore {
     @ObservationIgnored var onTaskDone: ((String) -> Void)?
     @ObservationIgnored var onManualTimerStart: (() -> Void)?
 
-    nonisolated static var supportDir: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("FrogFirst", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }
+    /// Folder holding the database, settings and Pomodoro state: `<project>/data` (see `DataLocation`).
+    nonisolated static var supportDir: URL { DataLocation.dir }
     private static var settingsURL: URL { supportDir.appendingPathComponent("settings.json") }
 
     init(inMemory: Bool = false) {

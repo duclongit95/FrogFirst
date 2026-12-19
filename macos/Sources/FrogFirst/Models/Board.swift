@@ -44,4 +44,11 @@ struct Board {
     }
 
     var frogSuggestion: TaskItem? { Priority.suggestFrog(annotatedList).flatMap { byId[$0.id] } }
+
+    func dailyPlanTasks() -> [DailyPlanTask] {
+        tasks.compactMap { t in
+            guard let a = ann[t.uid] else { return nil }
+            return DailyPlanTask(annotated: a, plannedDate: t.plannedDate, frogDate: t.frogDate, estimateMin: t.estimateMin)
+        }
+    }
 }

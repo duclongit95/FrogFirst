@@ -87,3 +87,10 @@ private let windowsBackup = """
     #expect(again.projectData?.logs == [l])
     #expect(again.tasks[0].project == "p1")
 }
+
+@Test func backupFolderSettingRoundTrips() {
+    #expect(BSettings().backupFolder == "~/Desktop/Projects/FrogFirst/backups")
+    var s = BSettings(); s.backupFolder = "~/Backups/FrogFirst"
+    #expect(Backup.settings(s.dictionary).backupFolder == "~/Backups/FrogFirst")
+    #expect(Backup.settings(["backupFolder": ""]).backupFolder == BSettings().backupFolder)
+}

@@ -36,6 +36,89 @@ public enum Day {
         return addDays(s, -dow)
     }
 
+    /// True when `date` falls on Saturday or Sunday in local time.
+    public static func isWeekend(_ date: Date) -> Bool {
+        let w = calendar.component(.weekday, from: date) // 1 = Sunday, 7 = Saturday
+        return w == 1 || w == 7
+    }
+
+    /// True when `s` (YYYY-MM-DD) falls on Saturday or Sunday.
+    public static func isWeekend(_ s: String) -> Bool {
+        guard let d = parse(s) else { return false }
+        return isWeekend(d)
+    }
+
+    /// Next working day (Mon–Fri) after `s`: Friday, Saturday and Sunday all advance to Monday.
+    public static func nextWorkday(_ s: String) -> String {
+        guard let d = parse(s) else { return s }
+        let weekday = calendar.component(.weekday, from: d) // 1 = Sunday ... 7 = Saturday
+        let delta: Int
+        switch weekday {
+        case 6: delta = 3 // Friday -> Monday
+        case 7: delta = 2 // Saturday -> Monday
+        default: delta = 1 // Sun–Thu -> next day (Mon–Fri)
+        }
+        return addDays(s, delta)
+    }
+
+    /// Next working day (Mon–Fri) at local midnight after `date`.
+    public static func nextWorkday(_ date: Date) -> Date {
+        parse(nextWorkday(ymd(date))) ?? date
+    }
+
+    /// True when `date` falls on Friday in local time.
+    public static func isFriday(_ date: Date) -> Bool {
+        calendar.component(.weekday, from: date) == 6
+    }
+
+    /// True when `s` (YYYY-MM-DD) falls on Friday.
+    public static func isFriday(_ s: String) -> Bool {
+        guard let d = parse(s) else { return false }
+        return isFriday(d)
+    }
+
+    /// Human-readable weekday name in Vietnamese (`"thứ Hai"`, `"Chủ Nhật"`) or English (`"Monday"`, `"Sunday"`).
+    public static func weekdayName(_ s: String, language: String = "vi") -> String {
+        guard let d = parse(s) else { return s }
+        let w = calendar.component(.weekday, from: d) // 1 = Sun ... 7 = Sat
+        if language == "en" {
+            switch w {
+            case 1: return "Sunday"
+            case 2: return "Monday"
+            case 3: return "Tuesday"
+            case 4: return "Wednesday"
+            case 5: return "Thursday"
+            case 6: return "Friday"
+            case 7: return "Saturday"
+            default: return s
+            }
+        } else {
+            switch w {
+            case 1: return "Chủ Nhật"
+            case 2: return "thứ Hai"
+            case 3: return "thứ Ba"
+            case 4: return "thứ Tư"
+            case 5: return "thứ Năm"
+            case 6: return "thứ Sáu"
+            case 7: return "thứ Bảy"
+            default: return s
+            }
+        }
+    }
+
+    /// Short weekday label (`"T2"`–`"CN"` in vi, `"Mon"`–`"Sun"` in en).
+    public static func shortWeekday(_ s: String, language: String = "vi") -> String {
+        guard let d = parse(s) else { return s }
+        let w = calendar.component(.weekday, from: d)
+        if language == "en" {
+            let names = ["", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            return w >= 1 && w <= 7 ? names[w] : s
+        } else {
+            let names = ["", "CN", "T2", "T3", "T4", "T5", "T6", "T7"]
+            return w >= 1 && w <= 7 ? names[w] : s
+        }
+    }
+
     /// Date at `hm` (HH:mm) on day `s`.
     public static func at(_ s: String, _ hm: String) -> Date? {
         guard let d = parse(s), let m = HM.toMin(hm) else { return nil }

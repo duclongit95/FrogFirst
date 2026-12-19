@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(L10n.self) private var l
     @Environment(AppStore.self) private var store
     @Environment(PomodoroController.self) private var pomo
+    @Environment(AutoBackupController.self) private var backups
     @State private var message: String?
     @State private var isError = false
     @State private var pendingImport: (url: URL, data: Data)?
@@ -117,6 +118,8 @@ struct SettingsView: View {
                     Button("Finder") { NSWorkspace.shared.activateFileViewerSelecting([AppStore.supportDir]) }
                 }
                 Divider()
+                autoBackupSection
+                Divider()
                 let sc = store.sampleCounts
                 HStack {
                     Button(l.t("settings.sampleCreate")) { store.createSample(); show(l.t("settings.sampleCreated"), error: false) }
@@ -132,20 +135,65 @@ struct SettingsView: View {
         }
     }
 
+    private var autoBackupSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(l.t("settings.autoBackup", ["keep": AutoBackup.defaultKeep])).font(.callout.weight(.medium))
+            if let at = backups.lastBackupAt {
+                Text(l.t("settings.autoBackupLast", ["at": at.formatted(date: .abbreviated, time: .shortened)]))
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text(l.t("settings.autoBackupNone")).font(.callout).foregroundStyle(.secondary)
+            }
+            if let err = backups.lastError {
+                Text(l.t("settings.autoBackupError", ["error": err])).font(.callout).foregroundStyle(.red).textSelection(.enabled)
+            }
+            HStack(spacing: 6) {
+                Text(l.t("settings.backupFolder")).font(.callout)
+                Text(store.settings.backupFolder).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+            }
+            HStack {
+                Button(l.t("settings.autoBackupNow")) { backups.runNow() }
+                Button(l.t("settings.autoBackupOpen")) {
+                    let dir = backups.folder
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    NSWorkspace.shared.open(dir)
+                }
+                Button(l.t("settings.backupChange")) { chooseBackupFolder() }
+            }
+        }
+    }
+
     private func doExport() {
         do {
             let data = try store.exportBackup()
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.json]
             panel.nameFieldStringValue = "frogfirst-backup-\(Day.ymd()).json"
+            try? FileManager.default.createDirectory(at: backups.folder, withIntermediateDirectories: true)
+            panel.directoryURL = backups.folder
             guard panel.runModal() == .OK, let url = panel.url else { return }
             try data.write(to: url, options: .atomic)
             show(l.t("common.saved") + ": " + url.path, error: false)
         } catch { show(error.localizedDescription, error: true) }
     }
 
+    private func chooseBackupFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = backups.folder
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let path = url.path.hasPrefix(home + "/") ? "~" + String(url.path.dropFirst(home.count)) : url.path
+        backups.changeFolder(to: path)
+        show(l.t("settings.backupMoved", ["path": path]), error: false)
+    }
+
     private func pickImport() {
         let panel = NSOpenPanel()
+        panel.directoryURL = backups.folder
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }

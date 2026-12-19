@@ -169,6 +169,41 @@ public enum PathRules {
     }
 }
 
+/// macOS sandbox (sandbox-exec) for CLI agents that cannot be limited by their own permission flags (Antigravity CLI):
+/// the process and its children may read anything but WRITE only inside the working folder, the system temp folders
+/// and the agent's own state/cache folders. A write anywhere else fails with "Operation not permitted".
+public enum Sandbox {
+    public static let exec = "/usr/bin/sandbox-exec"
+    /// System folders every process needs to write (temp files, /dev/null, ttys).
+    public static let systemDirs = ["/private/tmp", "/private/var/folders", "/dev"]
+    /// Home-relative folders where Antigravity / Gemini tooling keeps sign-in, settings and caches.
+    public static let agyStateDirs = [".gemini", ".antigravity", ".agy", ".config/antigravity", ".config/gcloud", ".cache",
+                                      "Library/Caches", "Library/Logs", "Library/Application Support/Antigravity",
+                                      "Library/Application Support/antigravity", "Library/Application Support/Google",
+                                      "Library/HTTPStorages"]
+
+    /// Writable folders, workdir first. Paths are passed as -D parameters, never spliced into the profile text.
+    public static func writable(workdir: String, home: String) -> [String] {
+        let h = home.hasSuffix("/") ? String(home.dropLast()) : home
+        return [workdir] + systemDirs + agyStateDirs.map { h + "/" + $0 }
+    }
+
+    /// SBPL profile: allow everything except file writes, then re-allow writes under parameters W0…Wn.
+    public static func profile(count: Int) -> String {
+        (["(version 1)", "(allow default)", "(deny file-write*)"]
+            + (0..<count).map { "(allow file-write* (subpath (param \"W\($0)\")))" }).joined(separator: "\n")
+    }
+
+    /// Command + arguments that run `cmd args…` inside the sandbox.
+    public static func wrap(cmd: String, args: [String], workdir: String, home: String) -> (cmd: String, args: [String]) {
+        let dirs = writable(workdir: workdir, home: home)
+        var a: [String] = []
+        for (i, d) in dirs.enumerated() { a += ["-D", "W\(i)=\(d)"] }
+        a += ["-p", profile(count: dirs.count), cmd]
+        return (exec, a + args)
+    }
+}
+
 public enum AIHints {
     /// Recognises common CLI failures and suggests a fix.
     public static func hint(agent: AgentId, text: String) -> String {
@@ -182,6 +217,9 @@ public enum AIHints {
         if agent == .agy && has("quota|rate limit|\\b429\\b") { return "💡 Antigravity hết hạn mức: kiểm tra bằng `agy usage`." }
         if has("No such file or directory|command not found|ENOENT") {
             return "💡 Không tìm thấy CLI. Vào AI Hub bấm ↻ Quét lại AI."
+        }
+        if agent == .agy && has("operation not permitted|EPERM|read-only file system|sandbox") {
+            return "💡 FrogFirst chạy Antigravity CLI trong sandbox: chỉ được ghi trong thư mục dự án. Nếu nó cần ghi ra ngoài (ví dụ cài gói toàn cục), hãy tự làm bước đó trong Terminal."
         }
         if has("operation not permitted|EPERM") {
             return "💡 macOS chặn truy cập file: cấp quyền Desktop/Documents hoặc Full Disk Access cho FrogFirst trong System Settings → Privacy & Security."

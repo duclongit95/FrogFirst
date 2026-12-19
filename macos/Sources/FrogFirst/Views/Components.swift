@@ -191,10 +191,13 @@ enum Fmt {
     static func shortDate(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "dd/MM"; return f.string(from: d)
     }
-    static func ymdShort(_ s: String) -> String {
+    static func ymdShort(_ s: String, language: String = "vi") -> String {
         guard let d = Day.parse(s) else { return s }
-        let f = DateFormatter(); f.dateFormat = "EEE dd/MM"; f.locale = Locale(identifier: "vi_VN")
-        return f.string(from: d)
+        return "\(Day.shortWeekday(s, language: language)) \(shortDate(d))"
+    }
+    static func dayMonth(_ s: String) -> String {
+        guard let d = Day.parse(s) else { return s }
+        return shortDate(d)
     }
     static func clock(_ seconds: Int) -> String {
         let s = max(0, seconds)

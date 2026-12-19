@@ -92,6 +92,15 @@ final class PlanController {
         ai.cancelThink(p.uid)
     }
 
+    /// Deletes one plan version (cancels it first if it is still running). Tasks already scheduled by an
+    /// accepted plan are left as they are. Deleting also stops the automatic morning plan from re-creating today's plan.
+    func delete(_ p: AIPlanItem) {
+        if p.status == "generating" { ai.cancelThink(p.uid) }
+        UserDefaults.standard.set(p.date, forKey: "aiPlanAutoSkipDay")
+        store.context.delete(p)
+        store.save()
+    }
+
     func item(_ uid: String) -> AIPlanItem? {
         try? store.context.fetch(FetchDescriptor<AIPlanItem>(predicate: #Predicate { $0.uid == uid })).first
     }
@@ -175,7 +184,8 @@ final class PlanController {
         let s = store.settings
         guard s.aiPlanAuto, let at = HM.toMin(s.aiPlanTime), HM.minutesOfDay(Date()) >= at else { return }
         let today = Day.ymd()
-        guard plans(on: today).isEmpty, ai.agent(.claude).available else { return }
+        guard plans(on: today).isEmpty, ai.agent(.claude).available,
+              UserDefaults.standard.string(forKey: "aiPlanAutoSkipDay") != today else { return }
         create(date: today, note: "", agent: .claude, trigger: "auto")
     }
 }

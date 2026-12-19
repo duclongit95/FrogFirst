@@ -84,3 +84,17 @@ private let HOME = "/Users/me"
     #expect(AIPrompt.stepsDone(in: "FROGFIRST_STEPS_DONE: none", count: 3) == [])
     #expect(AIPrompt.stepsDone(in: "no marker", count: 3) == nil)
 }
+
+@Test func sandboxWrapsAgyAndKeepsPathsOutOfProfile() {
+    let w = Sandbox.wrap(cmd: "/opt/homebrew/bin/agy", args: ["-p", "Read the task file"], workdir: "/Users/me/Desktop/Projects/My \"App\"", home: "/Users/me/")
+    #expect(w.cmd == "/usr/bin/sandbox-exec")
+    #expect(Array(w.args.prefix(2)) == ["-D", "W0=/Users/me/Desktop/Projects/My \"App\""])
+    #expect(w.args.contains("W4=/Users/me/.gemini"))
+    #expect(Array(w.args.suffix(3)) == ["/opt/homebrew/bin/agy", "-p", "Read the task file"])
+    let profile = w.args[w.args.firstIndex(of: "-p")! + 1]
+    #expect(profile.hasPrefix("(version 1)\n(allow default)\n(deny file-write*)"))
+    #expect(!profile.contains("/Users/me"))
+    let n = Sandbox.writable(workdir: "/x", home: "/Users/me").count
+    #expect(profile.components(separatedBy: "(allow file-write*").count - 1 == n)
+    #expect(!Sandbox.writable(workdir: "/x", home: "/Users/me").contains("/Users/me"))
+}

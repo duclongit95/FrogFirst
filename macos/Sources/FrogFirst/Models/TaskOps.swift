@@ -54,6 +54,83 @@ extension AppStore {
 
     func unsetFrog(_ t: TaskItem) { t.frogDate = nil; touch(t) }
 
+    /// Commits a daily plan atomically: sets `plannedDate` and `frogDate` together for `commit.date`,
+    /// overwrites any previous `plannedDate`, clears stale time blocks, and applies carryover moves.
+    func commitDailyPlan(_ commit: DailyPlanCommit) {
+        let allTasks = all(TaskItem.self)
+        let byId = Dictionary(allTasks.map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a })
+        let now = Date()
+        var touchedProjects: Set<String> = []
+
+        func markTouched(_ t: TaskItem) {
+            t.updatedAt = now
+            if let pid = t.projectId { touchedProjects.insert(pid) }
+        }
+
+        func move(_ t: TaskItem, to newDate: String?) {
+            if t.plannedDate != newDate {
+                t.plannedDate = newDate
+                t.blockStart = nil
+                t.blockEnd = nil
+            }
+            if t.frogDate != nil && t.frogDate != commit.date {
+                t.frogDate = nil
+            }
+            markTouched(t)
+        }
+
+        // Clear any existing frog on `commit.date` other than the committed frog
+        // (preserve an already-done frog if no replacement frog was chosen).
+        for t in allTasks where t.frogDate == commit.date && t.uid != commit.frogId && (t.status.isOpen || commit.frogId != nil) {
+            t.frogDate = nil
+            markTouched(t)
+        }
+
+        // Return tasks removed from `commit.date` or explicitly sent to backlog.
+        for id in commit.clearSchedule {
+            guard let t = byId[id] else { continue }
+            t.plannedDate = nil
+            t.blockStart = nil
+            t.blockEnd = nil
+            if t.frogDate == commit.date || t.status.isOpen { t.frogDate = nil }
+            markTouched(t)
+        }
+
+        // Reschedule carryover tasks moved to another date.
+        for (id, target) in commit.rescheduleOther {
+            guard let t = byId[id] else { continue }
+            if t.plannedDate != target {
+                t.plannedDate = target
+                t.blockStart = nil
+                t.blockEnd = nil
+            }
+            if t.frogDate != nil && t.status.isOpen { t.frogDate = nil }
+            markTouched(t)
+        }
+
+        // Schedule frog + main tasks on `commit.date` (overwriting old plannedDate and clearing old time blocks).
+        for id in commit.scheduleOnDate {
+            guard let t = byId[id] else { continue }
+            move(t, to: commit.date)
+        }
+
+        // Set the committed frog on `commit.date`.
+        if let fid = commit.frogId, let frog = byId[fid] {
+            if frog.plannedDate != commit.date {
+                frog.plannedDate = commit.date
+                frog.blockStart = nil
+                frog.blockEnd = nil
+            }
+            frog.frogDate = commit.date
+            if frog.abcde == nil { frog.abcde = .A }
+            markTouched(frog)
+        }
+
+        for pid in touchedProjects { touchProject(pid) }
+        save()
+        revision += 1
+    }
+
     func archive(_ t: TaskItem) { t.status = .archived; stopTimer(for: t.uid); touch(t) }
 
     /// Deletes a task with its sub-tasks, time logs and AI runs.

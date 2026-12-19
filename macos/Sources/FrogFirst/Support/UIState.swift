@@ -33,8 +33,13 @@ final class UIState {
     var projectTab = "overview"
     var composeRequest = "" // pre-filled request for the compose tab
     var analyzeRequest = "" // pre-filled request for the analyze tab
+    var planningDate: Date? // optional target date when jumping to Planning
 
     func open(_ t: TaskItem) { inspected = t.uid }
+    func openPlanning(on ymd: String) {
+        planningDate = Day.parse(ymd)
+        page = .planning
+    }
 
     // Convenience accessors over `sheet` (setting nil only closes that kind of sheet).
     var newTask: NewTaskRequest? {

@@ -8,10 +8,11 @@ APP_NAME=FrogFirst
 BUNDLE_ID=com.frogfirst.mac
 VERSION=$(git -C .. describe --tags --always 2>/dev/null || echo 0.1)
 OUT=build/$APP_NAME.app
+PROJECT_DIR=$(cd .. && pwd) # the app keeps its data in $PROJECT_DIR/data and $PROJECT_DIR/backups
 DEST="$HOME/Applications/$APP_NAME.app"
 
 echo "▸ swift build -c $CONFIG"
-swift build -c "$CONFIG" --product "$APP_NAME" 2>&1 | grep -v '^\[' || true
+swift build -c "$CONFIG" --product "$APP_NAME" 2>&1 | { grep -v '^\[' || true; }
 BIN=$(swift build -c "$CONFIG" --show-bin-path)/$APP_NAME
 [ -x "$BIN" ] || { echo "build failed: $BIN missing"; exit 1; }
 
@@ -48,6 +49,7 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticTermination</key><false/>
+  <key>FrogFirstProjectDir</key><string>$PROJECT_DIR</string>
   <key>NSHumanReadableCopyright</key><string>FrogFirst — Eat the frog first</string>
 </dict></plist>
 PLIST
