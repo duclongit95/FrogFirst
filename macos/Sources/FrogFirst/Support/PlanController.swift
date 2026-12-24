@@ -55,7 +55,7 @@ final class PlanController {
 
         let uid = plan.uid
         let prompt = plan.prompt
-        let model = agent == .claude ? store.settings.aiPlanModel : nil
+        let model = ai.defaultModel(for: agent)
         let workStart = store.settings.workdayStart
         let pomo = store.settings.pomodoroWork
         Task {
@@ -184,8 +184,9 @@ final class PlanController {
         let s = store.settings
         guard s.aiPlanAuto, let at = HM.toMin(s.aiPlanTime), HM.minutesOfDay(Date()) >= at else { return }
         let today = Day.ymd()
-        guard plans(on: today).isEmpty, ai.agent(.claude).available,
+        guard plans(on: today).isEmpty,
+              let agent = ai.resolveAutoAgent(allowFallback: false),
               UserDefaults.standard.string(forKey: "aiPlanAutoSkipDay") != today else { return }
-        create(date: today, note: "", agent: .claude, trigger: "auto")
+        create(date: today, note: "", agent: agent, trigger: "auto")
     }
 }

@@ -16,6 +16,7 @@ struct AgentInfo: Identifiable, Equatable {
         switch id {
         case .claude: return "npm i -g @anthropic-ai/claude-code   # rồi: claude → /login"
         case .agy: return "Cài Google Antigravity, rồi bật lệnh `agy` (agy install)"
+        case .devin: return "https://docs.devin.ai/cli   # rồi: devin auth login"
         case .antigravity: return "https://antigravity.google/"
         }
     }
@@ -121,6 +122,8 @@ final class AIRunner {
     private(set) var agents: [AgentInfo] = AgentId.allCases.map { AgentInfo(id: $0) }
     private(set) var scannedAt: Date?
     private(set) var scanning = false
+    /// Model ids the signed-in Devin account offers (empty = not known yet).
+    private(set) var devinModels: [String] = []
     /// Live process per AgentRunItem uid.
     @ObservationIgnored private var live: [String: CLIProcess] = [:]
     @ObservationIgnored private var queue: [String] = []
@@ -149,6 +152,42 @@ final class AIRunner {
     var home: String { FileManager.default.homeDirectoryForCurrentUser.path }
 
     func agent(_ id: AgentId) -> AgentInfo { agents.first { $0.id == id } ?? AgentInfo(id: id) }
+
+    /// Default configured model for an agent (nil when blank or not configurable).
+    func defaultModel(for agentId: AgentId) -> String? {
+        let raw: String
+        switch agentId {
+        case .claude: raw = store.settings.aiPlanModel
+        case .devin: return devinModel
+        case .agy, .antigravity: return nil
+        }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Devin model id used for every run (SWE-2.1 Max unless changed in Settings).
+    var devinModel: String { DevinModels.resolve(store.settings.devinModel, available: devinModels) }
+
+    /// Configured default CLI agent for automatic tasks (falls back to Claude if invalid).
+    var preferredAutoAgent: AgentId {
+        if let a = AgentId(rawValue: store.settings.aiAutoAgent), a.isCLI { return a }
+        return .claude
+    }
+
+    /// Resolves an available CLI agent starting from `preferredAutoAgent`.
+    /// When `allowFallback` is true, tries `preferring` next and then any other installed CLI.
+    func resolveAutoAgent(preferring extra: [AgentId] = [], allowFallback: Bool = true) -> AgentId? {
+        let primary = preferredAutoAgent
+        if agent(primary).available { return primary }
+        guard allowFallback else { return nil }
+        var seen: Set<AgentId> = [primary]
+        let candidates = (extra + [.claude, .agy, .devin]).filter { $0.isCLI && seen.insert($0).inserted }
+        return candidates.first { agent($0).available }
+    }
+
+    private func usesStdin(_ agentId: AgentId) -> Bool {
+        agentId == .claude
+    }
 
     // MARK: environment
 
@@ -191,7 +230,7 @@ final class AIRunner {
         let h = home
         let found = await Task.detached { () -> [AgentInfo] in
             var list: [AgentInfo] = []
-            for id in [AgentId.claude, .agy] {
+            for id in [AgentId.claude, .agy, .devin] {
                 var a = AgentInfo(id: id)
                 let bin = id.rawValue
                 for dir in (env["PATH"] ?? "").split(separator: ":") {
@@ -215,6 +254,12 @@ final class AIRunner {
         agents = found
         scannedAt = Date()
         scanning = false
+        if let devin = agent(.devin).path {
+            // needs the network, so it runs after the AIs are already usable
+            let text = await Task.detached { AIRunner.quick(devin, DevinModels.listArgs, env: env) }.value
+            let ids = DevinModels.parse(text)
+            if ids.contains(where: { $0.hasPrefix("swe-") }) { devinModels = ids }
+        }
     }
 
     nonisolated static func quick(_ path: String, _ args: [String], env: [String: String]) -> String {
@@ -223,14 +268,37 @@ final class AIRunner {
         p.arguments = args
         p.environment = env
         p.currentDirectoryURL = AppStore.supportDir
-        let out = Pipe(); p.standardOutput = out; p.standardError = out
+        let out = Pipe(), err = Pipe()
+        p.standardOutput = out; p.standardError = err
         p.standardInput = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return "" }
+        let outBuf = OutputBuffer(), errBuf = OutputBuffer()
+        out.fileHandleForReading.readabilityHandler = { h in
+            let d = h.availableData
+            if d.isEmpty { h.readabilityHandler = nil } else { outBuf.append(d) }
+        }
+        err.fileHandleForReading.readabilityHandler = { h in
+            let d = h.availableData
+            if d.isEmpty { h.readabilityHandler = nil } else { errBuf.append(d) }
+        }
+        guard (try? p.run()) != nil else {
+            out.fileHandleForReading.readabilityHandler = nil
+            err.fileHandleForReading.readabilityHandler = nil
+            return ""
+        }
         let deadline = Date().addingTimeInterval(10)
         while p.isRunning && Date() < deadline { usleep(50_000) }
-        if p.isRunning { p.terminate() }
-        return String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let timedOut = p.isRunning
+        if timedOut { p.terminate() }
+        out.fileHandleForReading.readabilityHandler = nil
+        err.fileHandleForReading.readabilityHandler = nil
+        if !timedOut {
+            let restOut = out.fileHandleForReading.readDataToEndOfFile()
+            if !restOut.isEmpty { outBuf.append(restOut) }
+            let restErr = err.fileHandleForReading.readDataToEndOfFile()
+            if !restErr.isEmpty { errBuf.append(restErr) }
+        }
+        let stdout = outBuf.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return stdout.isEmpty ? errBuf.text.trimmingCharacters(in: .whitespacesAndNewlines) : stdout
     }
 
     // MARK: allowed folders
@@ -382,20 +450,20 @@ final class AIRunner {
             finish(run.uid, status: "failed", error: "AI not available", output: nil); return
         }
         var taskFile: String?
-        if agentId == .agy {
+        if agentId.usesTaskFile {
             do { taskFile = try writeTaskFile(run) } catch {
                 finish(run.uid, status: "failed", error: error.localizedDescription, output: nil); return
             }
         }
-        let args = CLIArgs.build(agent: agentId, allowWrite: run.allowWrite, model: nil, plan: false, taskFile: taskFile,
-                                 help: agent(agentId).help)
+        let args = CLIArgs.build(agent: agentId, allowWrite: run.allowWrite, model: defaultModel(for: agentId),
+                                 plan: false, taskFile: taskFile, help: agent(agentId).help)
         guard let launch = command(agentId, path: path, args: args, workdir: run.workdir) else {
             finish(run.uid, status: "failed", error: "sandbox-exec not found: Antigravity CLI is only run inside a sandbox.", output: nil); return
         }
         let proc = CLIProcess(cmd: launch.cmd, args: launch.args, cwd: run.workdir, env: environment)
         let uid = run.uid
         do {
-            try proc.run(stdin: agentId == .claude ? run.prompt : nil, timeout: Self.timeout) { [weak self] code in
+            try proc.run(stdin: usesStdin(agentId) ? run.prompt : nil, timeout: Self.timeout) { [weak self] code in
                 Task { @MainActor in self?.exited(uid, code: code) }
             }
         } catch {
@@ -408,6 +476,7 @@ final class AIRunner {
     }
 
     /// Antigravity CLI always runs inside the macOS sandbox (writes only in the working folder); nil when sandbox-exec is missing.
+    /// Claude and Devin use their own permission flags and skip Sandbox.wrap.
     private func command(_ agentId: AgentId, path: String, args: [String], workdir: String) -> (cmd: String, args: [String])? {
         guard agentId == .agy else { return (path, args) }
         guard FileManager.default.isExecutableFile(atPath: Sandbox.exec) else { return nil }
@@ -431,6 +500,8 @@ final class AIRunner {
             run.output = out; store.save()
         } else if proc.timedOut {
             finish(uid, status: "failed", error: "Timeout after \(Int(Self.timeout / 60)) min\n" + AIHints.exitError(code: code, output: out), output: out)
+        } else if code == 0, let a = AgentId(rawValue: run.agentId), let error = AIHints.emptyAnswerError(agent: a, output: out) {
+            finish(uid, status: "failed", error: error, output: out)
         } else if code == 0 {
             finish(uid, status: "completed", error: "", output: out)
         } else {
@@ -525,14 +596,22 @@ final class AIRunner {
         let dir = cwd.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? AppStore.supportDir.appendingPathComponent("plans", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var taskFile: String?
-        if agentId == .agy {
+        if agentId.usesTaskFile {
             let rel = ".frogfirst/tasks/think-\(UUID().uuidString.prefix(8)).md"
             let url = dir.appendingPathComponent(rel)
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? prompt.write(to: url, atomically: true, encoding: .utf8)
             taskFile = rel
         }
-        let args = CLIArgs.build(agent: agentId, allowWrite: false, model: model, plan: true, taskFile: taskFile, help: agent(agentId).help)
+        defer {
+            if let taskFile { try? FileManager.default.removeItem(at: dir.appendingPathComponent(taskFile)) }
+        }
+        let resolvedModel = model.flatMap {
+            let trimmed = $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        } ?? defaultModel(for: agentId)
+        let args = CLIArgs.build(agent: agentId, allowWrite: false, model: resolvedModel, plan: true, taskFile: taskFile,
+                                 help: agent(agentId).help)
         guard let launch = command(agentId, path: path, args: args, workdir: dir.path) else {
             return ThinkResult(output: "", error: "sandbox-exec not found: Antigravity CLI is only run inside a sandbox.", hint: "", ok: false, ms: 0)
         }
@@ -541,15 +620,17 @@ final class AIRunner {
         defer { if let key { thinking[key] = nil } }
         let code: Int32 = await withCheckedContinuation { cont in
             do {
-                try proc.run(stdin: agentId == .claude ? prompt : nil, timeout: timeout) { cont.resume(returning: $0) }
+                try proc.run(stdin: usesStdin(agentId) ? prompt : nil, timeout: timeout) { cont.resume(returning: $0) }
             } catch {
                 proc.buffer.append(Data(error.localizedDescription.utf8))
                 cont.resume(returning: -1)
             }
         }
-        if let taskFile { try? FileManager.default.removeItem(at: dir.appendingPathComponent(taskFile)) }
         let out = proc.buffer.text
         let ms = Int(Date().timeIntervalSince(started) * 1000)
+        if code == 0, let error = AIHints.emptyAnswerError(agent: agentId, output: out) {
+            return ThinkResult(output: out, error: error, hint: AIHints.hint(agent: agentId, text: error), ok: false, ms: ms)
+        }
         if code == 0 { return ThinkResult(output: out, error: "", hint: "", ok: true, ms: ms) }
         let err = proc.timedOut ? "Timeout\n" + AIHints.exitError(code: code, output: out) : AIHints.exitError(code: code, output: out)
         return ThinkResult(output: out, error: err, hint: AIHints.hint(agent: agentId, text: out), ok: false, ms: ms)

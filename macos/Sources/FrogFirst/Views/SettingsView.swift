@@ -57,7 +57,14 @@ struct SettingsView: View {
                         LabeledContent(l.t("claude.autoTime")) {
                             HMField(value: Binding(get: { store.settings.aiPlanTime }, set: { if let v = $0 { store.settings.aiPlanTime = v } }))
                         }
+                        Picker(l.t("settings.autoAgent"), selection: $store.settings.aiAutoAgent) {
+                            ForEach(AgentId.allCases.filter(\.isCLI), id: \.rawValue) { agent in
+                                Text(agent.displayName).tag(agent.rawValue)
+                            }
+                        }
                         TextField(l.t("claude.model"), text: $store.settings.aiPlanModel, prompt: Text(l.t("claude.modelPh")))
+                        TextField(l.t("devin.model"), text: $store.settings.devinModel, prompt: Text(DevinModels.defaultModel))
+                        DevinModelStatus()
                         Stepper("\(l.t("settings.capacity")): \(Fmt.minutes(store.settings.aiPlanCapacityMin))",
                                 value: $store.settings.aiPlanCapacityMin, in: 30...960, step: 30)
                         CLICheck()

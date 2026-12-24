@@ -39,7 +39,7 @@ final class IdeasController {
         key = UUID().uuidString
         let k = key
         Task {
-            let r = await ai.think(agentId: agent, prompt: prompt, model: agent == .claude ? s.aiPlanModel : nil, timeout: 15 * 60, key: k)
+            let r = await ai.think(agentId: agent, prompt: prompt, model: ai.defaultModel(for: agent), timeout: 15 * 60, key: k)
             guard k == key else { return }
             running = false; raw = r.output
             guard r.ok else { error = r.error; hint = r.hint; return }

@@ -2,7 +2,86 @@ import SwiftUI
 import SwiftData
 import FrogCore
 
-/// Two buttons for every AI action: Claude or Antigravity (agy).
+/// Shared presentation metadata for CLI/IDE agents (order, icon, accent tint, short label key).
+extension AgentId {
+    static let cliAgents: [AgentId] = [.claude, .agy, .devin]
+
+    var icon: String {
+        switch self {
+        case .claude: return "✨"
+        case .agy: return "🌀"
+        case .devin: return "🧩"
+        case .antigravity: return "🛸"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .claude: return Theme.aiPurple
+        case .agy: return .blue
+        case .devin: return .teal
+        case .antigravity: return .blue
+        }
+    }
+
+    var shortNameKey: String {
+        switch self {
+        case .claude: return "think.claude"
+        case .agy: return "think.agy"
+        case .devin: return "think.devin"
+        case .antigravity: return "think.agy"
+        }
+    }
+}
+
+/// Horizontal wrapping layout that keeps buttons at their natural width and wraps cleanly when space is tight.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal: proposal, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let layout = arrange(proposal: ProposedViewSize(width: bounds.width, height: bounds.height), subviews: subviews)
+        for (subview, frame) in zip(subviews, layout.frames) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(width: frame.width, height: frame.height)
+            )
+        }
+    }
+
+    private func arrange(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        let maxWidth = proposal.width ?? .infinity
+        var frames: [CGRect] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var totalWidth: CGFloat = 0
+
+        for subview in subviews {
+            var size = subview.sizeThatFits(.unspecified)
+            if maxWidth > 0, maxWidth.isFinite, size.width > maxWidth {
+                size = subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+            }
+            if x > 0, x + spacing + size.width > maxWidth {
+                x = 0
+                y += rowHeight + lineSpacing
+                rowHeight = 0
+            }
+            if x > 0 { x += spacing }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width
+            rowHeight = max(rowHeight, size.height)
+            totalWidth = max(totalWidth, x)
+        }
+        return (CGSize(width: totalWidth, height: y + rowHeight), frames)
+    }
+}
+
+/// Three buttons for every AI action: Claude, Antigravity (agy) or Devin.
 struct AiButtons: View {
     @Environment(AIRunner.self) private var ai
     @Environment(L10n.self) private var l
@@ -12,18 +91,18 @@ struct AiButtons: View {
     var prominent = true
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach([AgentId.claude, .agy], id: \.self) { id in
+        FlowLayout(spacing: 8, lineSpacing: 6) {
+            ForEach(AgentId.cliAgents, id: \.self) { id in
                 let available = ai.agent(id).available
-                Button((id == .claude ? "✨ " : "🌀 ") + label(name(id))) { action(id) }
+                Button("\(id.icon) \(label(name(id)))") { action(id) }
                     .disabled(disabled || !available)
                     .help(available ? id.displayName : id.displayName + " " + l.t("think.unavailable"))
-                    .tint(id == .claude ? Theme.aiPurple : .blue)
+                    .tint(id.tint)
                     .modifier(Prominent(on: prominent))
             }
         }
     }
-    func name(_ id: AgentId) -> String { id == .claude ? l.t("think.claude") : l.t("think.agy") }
+    func name(_ id: AgentId) -> String { l.t(id.shortNameKey) }
 }
 
 private struct Prominent: ViewModifier {
@@ -33,7 +112,27 @@ private struct Prominent: ViewModifier {
     }
 }
 
-/// 🩺 checks for both CLIs.
+/// Which Devin model is used, and whether the signed-in account offers it.
+struct DevinModelStatus: View {
+    @Environment(AIRunner.self) private var ai
+    @Environment(L10n.self) private var l
+
+    var body: some View {
+        let model = ai.devinModel
+        VStack(alignment: .leading, spacing: 2) {
+            switch DevinModels.isListed(model, available: ai.devinModels) {
+            case .some(true): Text(l.t("devin.modelOk", ["m": model])).foregroundStyle(Theme.frog)
+            case .some(false):
+                Text(l.t("devin.modelMissing", ["m": model])).foregroundStyle(.orange)
+                Text(DevinModels.similar(to: model, available: ai.devinModels).joined(separator: ", ")).textSelection(.enabled)
+            case .none: Text(l.t("devin.modelUnknown", ["m": model])).foregroundStyle(.secondary)
+            }
+        }
+        .font(.caption)
+    }
+}
+
+/// 🩺 checks for all CLI agents.
 struct CLICheck: View {
     @Environment(AIRunner.self) private var ai
     @Environment(L10n.self) private var l
@@ -42,13 +141,13 @@ struct CLICheck: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                ForEach([AgentId.claude, .agy], id: \.self) { id in
-                    Button("🩺 " + l.t("think.check", ["ai": id == .claude ? "Claude" : "Antigravity"])) { check(id) }
+            FlowLayout(spacing: 8, lineSpacing: 6) {
+                ForEach(AgentId.cliAgents, id: \.self) { id in
+                    Button("🩺 " + l.t("think.check", ["ai": l.t(id.shortNameKey)])) { check(id) }
                         .disabled(running.contains(id) || !ai.agent(id).available)
                 }
             }
-            ForEach([AgentId.claude, .agy], id: \.self) { id in
+            ForEach(AgentId.cliAgents, id: \.self) { id in
                 if running.contains(id) { Text(l.t("claude.checking", ["ai": id.displayName])).font(.caption) }
                 if let r = results[id] { Text(r).font(.caption.monospaced()).textSelection(.enabled) }
             }
@@ -180,7 +279,8 @@ struct AIPlanCard: View {
         if let plan = p.plan {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
-                    Chip(text: AgentId(rawValue: p.agent)?.displayName ?? p.agent, color: Theme.aiPurple)
+                    let planAgent = AgentId(rawValue: p.agent)
+                    Chip(text: planAgent?.displayName ?? p.agent, color: planAgent?.tint ?? Theme.aiPurple)
                     Chip(text: l.t("plan.trigger.\(p.trigger)"))
                     Chip(text: l.t("plan.total", ["min": Fmt.minutes(plan.totalMinutes)]),
                          color: plan.totalMinutes > store.settings.aiPlanCapacityMin ? .red : .secondary)
@@ -338,8 +438,8 @@ struct AssistSheet: View {
                 }
                 if !r.reasoning.isEmpty { Text(l.t("assist.reasoning") + ": " + r.reasoning).font(.callout).foregroundStyle(.secondary) }
             }
+            AiButtons(label: { l.t("assist.askAgain", ["ai": $0]) }, action: { run($0) }, disabled: busy, prominent: false)
             HStack {
-                AiButtons(label: { l.t("assist.askAgain", ["ai": $0]) }, action: { run($0) }, disabled: busy, prominent: false)
                 Spacer()
                 Button(l.t("common.close")) { if busy { ai.cancelThink(key) }; dismiss() }.keyboardShortcut(.cancelAction)
                 Button(l.t("assist.applySel")) { apply() }.keyboardShortcut(.defaultAction)
@@ -371,7 +471,7 @@ struct AssistSheet: View {
                                               pomodoroMin: store.settings.pomodoroWork, language: store.settings.language)
         let k = key
         Task {
-            let r = await ai.think(agentId: id, prompt: prompt, model: id == .claude ? store.settings.aiPlanModel : nil, timeout: 600, key: k)
+            let r = await ai.think(agentId: id, prompt: prompt, model: ai.defaultModel(for: id), timeout: 600, key: k)
             guard k == key else { return }
             busy = false; raw = r.output
             if !r.ok { error = r.error; hint = r.hint; return }

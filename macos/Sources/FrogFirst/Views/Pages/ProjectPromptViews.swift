@@ -71,7 +71,7 @@ struct ProjectComposeTab: View {
                     .overlay(alignment: .topLeading) {
                         if request.isEmpty { Text(l.t("pc.requestPh")).foregroundStyle(.tertiary).padding(10).allowsHitTesting(false) }
                     }
-                HStack {
+                HStack(alignment: .top) {
                     Toggle(l.t("pc.clarifyFirst"), isOn: $clarifyFirst).toggleStyle(.checkbox)
                     Spacer()
                     AiButtons(label: { l.t(clarifyFirst ? "pc.ask" : "pc.compose", ["ai": $0]) }, action: { id in
@@ -192,8 +192,8 @@ struct PromptResultView: View {
                 }
                 Button(l.t("pc.terminal")) { openTerminal() }.help(l.t("pc.terminalHelp"))
                 Spacer()
-                if let message { Text(message).font(.caption).foregroundStyle(Theme.frog) }
             }
+            if let message { Text(message).font(.caption).foregroundStyle(Theme.frog) }
             VStack(alignment: .leading, spacing: 6) {
                 Toggle(l.t("pc.allowWrite"), isOn: $allowWrite).toggleStyle(.checkbox)
                 if allowWrite && project.risk == "production" { Text(l.t("pc.prodWarn")).font(.caption).foregroundStyle(.red) }
@@ -210,10 +210,10 @@ struct PromptResultView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Picker(l.t("pc.chainWriter"), selection: $writer) {
-                            ForEach([AgentId.claude, .agy], id: \.self) { Text($0.displayName).tag($0) }
+                            ForEach(AgentId.cliAgents, id: \.self) { Text($0.displayName).tag($0) }
                         }.frame(width: 240)
                         Picker(l.t("pc.chainReviewer"), selection: $reviewer) {
-                            ForEach([AgentId.claude, .agy], id: \.self) { Text($0.displayName).tag($0) }
+                            ForEach(AgentId.cliAgents, id: \.self) { Text($0.displayName).tag($0) }
                         }.frame(width: 240)
                         Button(l.t("pc.chainRun")) { brain.runChain(project, prompt, writer: writer, reviewer: reviewer) }
                             .disabled(brain.isBusy(project) || brain.usableFolder(project) == nil || !ai.agent(writer).available || !ai.agent(reviewer).available)
@@ -222,7 +222,7 @@ struct PromptResultView: View {
                 }
                 .padding(.top, 4)
             }
-            HStack {
+            VStack(alignment: .leading, spacing: 6) {
                 TextField(l.t("pc.feedbackPh"), text: $feedback, axis: .vertical).lineLimit(1...3).textFieldStyle(.roundedBorder)
                 AiButtons(label: { l.t("pc.regenerate") + " · " + $0 }, action: { id in
                     brain.compose(project, request: prompt.request, target: PromptTarget(rawValue: prompt.target) ?? .claudeCode, agent: id,
@@ -264,10 +264,11 @@ struct PromptResultView: View {
         copy()
         let dir = PathRules.expand(project.folder, home: ProjectContext.home())
         let escaped = dir.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let cmd = dir.isEmpty ? "\"claude\"" : "\"cd \" & quoted form of \"\(escaped)\" & \" && claude\""
         let script = """
         tell application "Terminal"
             activate
-            do script "cd " & quoted form of "\(escaped)" & " && claude"
+            do script \(cmd)
         end tell
         """
         var err: NSDictionary?

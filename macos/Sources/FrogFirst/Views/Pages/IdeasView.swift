@@ -107,7 +107,9 @@ struct IdeaCard: View {
             HStack(alignment: .top) {
                 Text(idea.title).font(.headline)
                 Spacer()
-                Chip(text: idea.agent == "agy" ? "🌀" : "✨", color: Theme.aiPurple)
+                let ideaAgent = AgentId(rawValue: idea.agent)
+                Chip(text: ideaAgent?.icon ?? "✨", color: ideaAgent?.tint ?? Theme.aiPurple)
+                    .help(ideaAgent?.displayName ?? idea.agent)
             }
             HStack(spacing: 6) {
                 Chip(text: l.t("ideas.potential.\(idea.potential)"), color: idea.potential == "high" ? Theme.frog : (idea.potential == "low" ? .gray : .blue))

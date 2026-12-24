@@ -182,13 +182,12 @@ final class ProjectBrain {
         store.save()
     }
 
-    /// Fills an empty project automatically once a usable folder is set (Claude, else Antigravity).
+    /// Fills an empty project automatically once a usable folder is set (uses the default auto AI, else any installed CLI).
     func autoDescribeIfEmpty(_ p: ProjectItem) {
         guard !autoDescribed.contains(p.uid), busy[p.uid] == nil, usableFolder(p) != nil,
               p.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               p.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let agent: AgentId? = ai.agent(.claude).available ? .claude : (ai.agent(.agy).available ? .agy : nil)
-        guard let agent else { return }
+        guard let agent = ai.resolveAutoAgent(allowFallback: true) else { return }
         autoDescribed.insert(p.uid)
         describe(p, agent: agent)
     }
@@ -308,11 +307,15 @@ final class ProjectBrain {
         }
         let dir = run.workdir
         let prompt = run.prompt, output = run.output, runId = run.uid
-        let agent: AgentId = ai.agent(.claude).available ? .claude : (AgentId(rawValue: run.agentId) ?? .claude)
+        let runAgent = AgentId(rawValue: run.agentId)
+        guard let agent = ai.resolveAutoAgent(preferring: runAgent.map { [$0] } ?? [], allowFallback: true) else {
+            store.addLog(pid, kind: "run", title: run.agentName, body: String(output.suffix(1500)), runId: runId)
+            return
+        }
         Task {
             let stat = await Task.detached { Git.isRepo(dir) ? Git.diffStat(dir) : "" }.value
             let r = await ai.think(agentId: agent, prompt: ProjectAI.summaryPrompt(prompt: prompt, output: output, diffStat: stat, language: language),
-                                   timeout: 300)
+                                   model: ai.defaultModel(for: agent), timeout: 300)
             if r.ok, let raw = try? AIPlanLogic.extractJSON(r.output) {
                 let s = ProjectAI.summaryMarkdown(raw, language: language)
                 store.addLog(pid, kind: "run", title: s.title.isEmpty ? run.agentName : s.title, body: s.body, runId: runId)
@@ -455,13 +458,14 @@ final class ProjectBrain {
         }
     }
 
-    /// Mondays: review active projects not reviewed in the last 6 days (Claude, one at a time).
+    /// Mondays: review active projects not reviewed in the last 6 days (uses the default auto AI, one at a time).
     private func autoWeeklyReviews() {
-        guard Day.calendar.component(.weekday, from: Date()) == 2, HM.minutesOfDay(Date()) >= 8 * 60, ai.agent(.claude).available else { return }
+        guard Day.calendar.component(.weekday, from: Date()) == 2, HM.minutesOfDay(Date()) >= 8 * 60,
+              let agent = ai.resolveAutoAgent(allowFallback: false) else { return }
         let due = store.all(ProjectItem.self).filter {
             $0.status == "active" && ($0.lastReviewAt.map { Date().timeIntervalSince($0) > 6 * 86400 } ?? true) && busy[$0.uid] == nil
         }
-        if let p = due.first { review(p, agent: .claude) }
+        if let p = due.first { review(p, agent: agent) }
     }
 
     // MARK: templates

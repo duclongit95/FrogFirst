@@ -15,7 +15,7 @@ public struct AnalysisTask: Equatable, Sendable {
     /// 0-based indexes of earlier tasks this one depends on.
     public var dependsOn: [Int]
     public var milestone: String
-    /// Who should do it: "me", "claude" or "agy".
+    /// Who should do it: "me", "claude", "agy" or "devin".
     public var agent: String
 }
 
@@ -49,7 +49,7 @@ public extension ProjectAI {
             "- ABCDE: A = must do, serious consequence if not done; B = should; C = nice; D = delegate (to an AI agent); E = eliminate. impact & effort 1–10.",
             "- \"consequence\": what happens if this task is not done. \"why\": one line on how it serves the goal.",
             "- 2–6 verb-first steps per task, each about one pomodoro.",
-            "- \"agent\": \"claude\" or \"agy\" when an AI coding agent could do the task inside the project folder, otherwise \"me\".",
+            "- \"agent\": \"claude\", \"agy\" or \"devin\" when an AI coding agent could do the task inside the project folder, otherwise \"me\".",
             "- \"milestone\": name of an existing milestone the task belongs to, or a new milestone name if the request needs one, or \"\".",
             "- \"frog\": the 1-based number of the single most important task to do first. \"firstStep\": the very next physical action (≤ 15 minutes).",
         ]
@@ -78,6 +78,7 @@ public extension ProjectAI {
         let s = (v as? String)?.lowercased().trimmingCharacters(in: .whitespaces) ?? ""
         if s.contains("claude") { return "claude" }
         if s.contains("agy") || s.contains("antigravity") { return "agy" }
+        if s.contains("devin") { return "devin" }
         return "me"
     }
 

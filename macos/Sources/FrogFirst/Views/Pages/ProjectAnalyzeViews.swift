@@ -188,24 +188,26 @@ struct AnalysisResultView: View {
     @ViewBuilder
     private func actionBar(_ a: Analysis, applied: Bool) -> some View {
         let mins = picked.reduce(0) { $0 + (a.tasks.indices.contains($1) ? a.tasks[$1].estimateMin : 0) }
-        HStack(spacing: 10) {
-            Text(applied ? l.t("an.askApplied") : l.t("an.ask")).font(.callout.bold())
-            Spacer()
-            if applied {
-                Button(showApplied ? l.t("an.hideDetails") : l.t("an.showDetails")) { showApplied.toggle() }
-            }
-            if !applied || showApplied {
-                Button(l.t("an.apply", ["n": picked.count, "m": Fmt.minutes(mins)])) {
-                    let n = brain.createFromAnalysis(project, a, picked: picked, frogToday: frogToday, milestones: makeMilestones, log: log)
-                    picked = []; showApplied = false; message = l.t("pc.tasksCreated", ["n": n])
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Text(applied ? l.t("an.askApplied") : l.t("an.ask")).font(.callout.bold())
+                Spacer()
+                if applied {
+                    Button(showApplied ? l.t("an.hideDetails") : l.t("an.showDetails")) { showApplied.toggle() }
                 }
-                .buttonStyle(.borderedProminent).tint(Theme.frog)
-                .disabled(picked.isEmpty || brain.isBusy(project))
+                if !applied || showApplied {
+                    Button(l.t("an.apply", ["n": picked.count, "m": Fmt.minutes(mins)])) {
+                        let n = brain.createFromAnalysis(project, a, picked: picked, frogToday: frogToday, milestones: makeMilestones, log: log)
+                        picked = []; showApplied = false; message = l.t("pc.tasksCreated", ["n": n])
+                    }
+                    .buttonStyle(.borderedProminent).tint(Theme.frog)
+                    .disabled(picked.isEmpty || brain.isBusy(project))
+                }
+                Button(showRegenerate ? l.t("an.hideFeedback") : l.t("an.feedback")) { showRegenerate.toggle() }
+                Button(l.t("an.delete"), role: .destructive) { confirmDelete = true }
             }
             AiButtons(label: { l.t("an.regenerateWith", ["ai": $0]) }, action: { regenerate(a, $0) },
                       disabled: brain.isBusy(project), prominent: false)
-            Button(showRegenerate ? l.t("an.hideFeedback") : l.t("an.feedback")) { showRegenerate.toggle() }
-            Button(l.t("an.delete"), role: .destructive) { confirmDelete = true }
         }
         if brain.isBusy(project) { BrainBusy(project: project) }
     }
@@ -262,7 +264,10 @@ struct AnalysisResultView: View {
                         Chip(text: l.t("an.ie", ["i": t.impact, "e": t.effort]))
                         if !t.dependsOn.isEmpty { Chip(text: l.t("an.after", ["n": t.dependsOn.map { "#\($0 + 1)" }.joined(separator: ", ")]), color: .orange) }
                         if !t.milestone.isEmpty { Chip(text: "🏁 " + t.milestone, color: .blue) }
-                        if t.agent != "me" { Chip(text: "🤖 " + (AgentId(rawValue: t.agent)?.displayName ?? t.agent), color: Theme.aiPurple) }
+                        if t.agent != "me" {
+                            let taskAgent = AgentId(rawValue: t.agent)
+                            Chip(text: (taskAgent?.icon ?? "🤖") + " " + (taskAgent?.displayName ?? t.agent), color: taskAgent?.tint ?? Theme.aiPurple)
+                        }
                     }
                     if !t.why.isEmpty { Text(t.why).font(.caption).foregroundStyle(.secondary) }
                 }

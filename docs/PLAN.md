@@ -5,16 +5,16 @@ FrogFirst is now a single native SwiftUI app (`macos/`). The former web version
 
 ## Architecture
 - `macos/Sources/FrogCore` – pure logic, no UI/storage, covered by Swift Testing (`swift test`).
-- `macos/Sources/FrogFirst` – SwiftUI app; SwiftData store in `~/Library/Application Support/FrogFirst/`.
-- AI: the app runs the `claude` and `agy` CLIs directly with `Process` (prompt via stdin/file, never argv).
+- `macos/Sources/FrogFirst` – SwiftUI app; SwiftData store in `data/` inside the project folder (`backups/` for automatic/manual JSON backups).
+- AI: the app runs three CLIs directly with `Process` — `claude`, `agy` and `devin` (plus Antigravity IDE handoff). Prompts are never passed in argv (`claude` reads stdin; `agy` and `devin` read `.frogfirst/tasks/<run>.md`). Write isolation uses `--disallowedTools` / `--permission-mode acceptEdits` for `claude`, `/usr/bin/sandbox-exec` for `agy`, and `--permission-mode auto` / `accept-edits` for `devin`. The default automatic CLI (`aiAutoAgent`) and the models (`aiPlanModel`, `devinModel` = `swe-2-1-max`) are configurable in Settings.
 - `macos/scripts/make-app.sh` builds `FrogFirst.app` (ad-hoc signed, not sandboxed) into `~/Applications`.
 
 ## Phases
 1. ✅ Foundation: SwiftPM package, FrogCore logic + tests, SwiftData models, JSON backup export/import, app shell, i18n vi/en.
 2. ✅ Main pages: Today, Tasks (+ drawer), Goals, Matrix, Pareto, Planning, Reports, Frog Mode, manual timer, sample data.
 3. ✅ Pomodoro + menu bar extra + notifications, launch at login.
-4. ✅ Native AI runner (claude / agy / Antigravity IDE), AI Hub, delegation, allowed folders.
-5. ✅ AI review & day plan, ✨ assist, 💡 ideas – every AI action offers Claude or Antigravity.
+4. ✅ Native AI runner (`claude` / `agy` / `devin` / Antigravity IDE), AI Hub, delegation, allowed folders.
+5. ✅ AI review & day plan, ✨ assist, 💡 ideas – every AI action offers Claude, Antigravity or Devin.
 6. ✅ Week calendar (time-blocking), evening reminder, keyboard shortcuts.
 7. ✅ Polish, README, full UI check.
 

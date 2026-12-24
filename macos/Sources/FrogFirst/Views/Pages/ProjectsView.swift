@@ -202,7 +202,7 @@ struct ProjectOverviewTab: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
                     Card {
-                        HStack {
+                        HStack(alignment: .top) {
                             SectionTitle(text: l.t("proj.desc"))
                             Spacer()
                             AiButtons(label: { l.t("proj.describe", ["ai": $0]) }, action: { brain.describe(project, agent: $0) },

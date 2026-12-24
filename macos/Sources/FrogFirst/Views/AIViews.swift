@@ -26,7 +26,9 @@ struct DelegateSheet: View {
                 Text(l.t("ai.noAgents")).foregroundStyle(.orange)
             } else {
                 Picker(l.t("ai.chooseAgent"), selection: $agentId) {
-                    ForEach(available) { a in Text(a.id.displayName + (a.id.isCLI ? "" : " · " + l.t("ai.handoff"))).tag(a.id) }
+                    ForEach(available) { a in
+                        Text("\(a.id.icon) \(a.id.displayName)" + (a.id.isCLI ? "" : " · " + l.t("ai.handoff"))).tag(a.id)
+                    }
                 }
                 Text(l.t(ai.agent(agentId).noteKey)).font(.caption).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 6) {
@@ -80,7 +82,8 @@ struct DelegateSheet: View {
         .padding(22)
         .frame(width: 560)
         .onAppear {
-            if !ai.agent(agentId).available, let first = available.first { agentId = first.id }
+            if ai.agent(ai.preferredAutoAgent).available { agentId = ai.preferredAutoAgent }
+            else if !ai.agent(agentId).available, let first = available.first { agentId = first.id }
             let projectFolder = store.project(task.projectId)?.folder ?? ""
             workdir = !task.workdir.isEmpty ? task.workdir
                 : (!projectFolder.isEmpty ? projectFolder : (store.settings.recentWorkdirs.first ?? store.settings.defaultWorkdir))
@@ -310,15 +313,16 @@ struct AiHubView: View {
     }
 
     private func agentCard(_ a: AgentInfo) -> some View {
-        Card(accent: a.available ? Theme.aiPurple.opacity(0.6) : nil) {
+        Card(accent: a.available ? a.id.tint.opacity(0.6) : nil) {
             HStack {
-                Text(a.id.displayName).font(.headline)
+                Text("\(a.id.icon) \(a.id.displayName)").font(.headline)
                 Spacer()
                 if a.available { Chip(text: l.t("ai.ready"), color: Theme.frog) } else { Chip(text: l.t("ai.notInstalled"), color: .secondary) }
             }
             Text(l.t(a.noteKey)).font(.caption).foregroundStyle(.secondary)
             if let p = a.path { Text(ai.abbreviate(p)).font(.caption.monospaced()) }
             if let v = a.version { Text("\(l.t("ai.version")): \(v)").font(.caption) }
+            if a.id == .devin && a.installed { DevinModelStatus() }
             if !a.installed {
                 Text(l.t("ai.install") + ":").font(.caption.bold())
                 Text(a.install).font(.caption.monospaced()).textSelection(.enabled)

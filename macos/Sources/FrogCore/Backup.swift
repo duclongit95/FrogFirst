@@ -118,6 +118,8 @@ public struct BSettings: Equatable, Sendable {
     public var aiPlanAuto = false
     public var aiPlanTime = "07:30"
     public var aiPlanModel = ""
+    public var devinModel = DevinModels.defaultModel
+    public var aiAutoAgent = "claude"
     public var aiPlanCapacityMin = 360
     public var workdayStart = "08:30"
     public var eveningReminder = true
@@ -139,7 +141,8 @@ public struct BSettings: Equatable, Sendable {
             "defaultWorkdir": defaultWorkdir, "recentWorkdirs": recentWorkdirs,
             "pomodoroWork": pomodoroWork, "pomodoroShortBreak": pomodoroShortBreak, "pomodoroLongBreak": pomodoroLongBreak,
             "pomodoroLongEvery": pomodoroLongEvery, "pomodoroAutoBreak": pomodoroAutoBreak, "pomodoroSound": pomodoroSound,
-            "aiPlanAuto": aiPlanAuto, "aiPlanTime": aiPlanTime, "aiPlanModel": aiPlanModel, "aiPlanCapacityMin": aiPlanCapacityMin,
+            "aiPlanAuto": aiPlanAuto, "aiPlanTime": aiPlanTime, "aiPlanModel": aiPlanModel,
+            "devinModel": devinModel, "aiAutoAgent": aiAutoAgent, "aiPlanCapacityMin": aiPlanCapacityMin,
             "workdayStart": workdayStart, "eveningReminder": eveningReminder, "eveningReminderTime": eveningReminderTime,
             "ideaProfile": ideaProfile, "ideaKeyArea": ideaKeyArea, "ideaComputerOnly": ideaComputerOnly,
             "ideaAnonymous": ideaAnonymous, "ideaCapital": ideaCapital, "allowedRoots": allowedRoots,
@@ -365,6 +368,8 @@ public enum Backup {
         s.aiPlanAuto = J.bool(d["aiPlanAuto"]) ?? def.aiPlanAuto
         s.aiPlanTime = J.str(d["aiPlanTime"]).flatMap { HM.isValid($0) ? $0 : nil } ?? def.aiPlanTime
         s.aiPlanModel = J.str(d["aiPlanModel"]) ?? ""
+        s.devinModel = J.str(d["devinModel"]) ?? def.devinModel
+        s.aiAutoAgent = oneOf(d["aiAutoAgent"], ["claude", "agy", "devin"], def.aiAutoAgent)
         s.aiPlanCapacityMin = ranged(d["aiPlanCapacityMin"], 30, 960, def.aiPlanCapacityMin)
         s.workdayStart = J.str(d["workdayStart"]).flatMap { HM.isValid($0) ? $0 : nil } ?? def.workdayStart
         s.eveningReminder = J.bool(d["eveningReminder"]) ?? def.eveningReminder

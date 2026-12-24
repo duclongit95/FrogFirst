@@ -136,7 +136,7 @@ public enum AIPlanLogic {
     static let schema = """
     { "summary": "", "frog": {"task":"T1","reason":""},
       "schedule": [{"task":"T1","start":"08:30","end":"10:25","pomodoros":4,"abcde":"A","rank":1,"reason":""}],
-      "delegate": [{"task":"T5","agent":"claude|agy|antigravity","reason":""}],
+      "delegate": [{"task":"T5","agent":"claude|agy|devin|antigravity","reason":""}],
       "defer": [{"task":"T7","reason":""}], "eliminate": [{"task":"T9","reason":""}],
       "goals": [{"goal":"G1","status":"on_track|at_risk|stalled","comment":""}],
       "newTasks": [{"title":"","goal":"G1","abcde":"B","estimateMin":50,"reason":""}],

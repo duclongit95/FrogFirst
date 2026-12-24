@@ -94,3 +94,34 @@ private let windowsBackup = """
     #expect(Backup.settings(s.dictionary).backupFolder == "~/Backups/FrogFirst")
     #expect(Backup.settings(["backupFolder": ""]).backupFolder == BSettings().backupFolder)
 }
+
+@Test func autoAgentSettingRoundTripAndStayV1Compatible() throws {
+    let def = BSettings()
+    #expect(def.aiAutoAgent == "claude")
+    #expect(def.devinModel == "swe-2-1-max")
+
+    // Old version 1 backup without new keys falls back to defaults
+    let legacy = try Backup.parse(Data(windowsBackup.utf8))
+    #expect(legacy.settings?.aiAutoAgent == "claude")
+
+    // Valid values round-trip through dictionary and full backup export/parse
+    var s = BSettings()
+    s.aiAutoAgent = "agy"
+    let parsed = Backup.settings(s.dictionary)
+    #expect(parsed.aiAutoAgent == "agy")
+    #expect(Backup.settings(["aiAutoAgent": "devin", "devinModel": "swe-2-1-high"]).devinModel == "swe-2-1-high")
+    #expect(Backup.settings(["aiAutoAgent": "devin"]).aiAutoAgent == "devin")
+    #expect(Backup.settings([:]).devinModel == DevinModels.defaultModel)
+    // An AI that is no longer supported falls back to Claude
+    #expect(Backup.settings(["aiAutoAgent": "codex"]).aiAutoAgent == "claude")
+    #expect(Backup.settings(["aiAutoAgent": "antigravity"]).aiAutoAgent == "claude")
+    #expect(Backup.settings(["aiAutoAgent": "invalid"]).aiAutoAgent == "claude")
+
+    var b = legacy
+    b.settings = s
+    let exported = try Backup.export(b)
+    let root = try JSONSerialization.jsonObject(with: exported) as? [String: Any]
+    #expect(root?["version"] as? Int == 1)
+    let again = try Backup.parse(exported)
+    #expect(again.settings?.aiAutoAgent == "agy")
+}

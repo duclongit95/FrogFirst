@@ -35,6 +35,29 @@ private let HOME = "/Users/me"
         .contains("--disallowedTools"))
 }
 
+@Test func devinArgsUseThePromptFileAndPermissionModes() {
+    #expect(AgentId.devin.isCLI && AgentId.devin.usesTaskFile && !AgentId.claude.usesTaskFile)
+    let read = CLIArgs.build(agent: .devin, allowWrite: false, model: DevinModels.defaultModel, plan: true, taskFile: ".frogfirst/tasks/r1.md")
+    #expect(read == ["-p", "--prompt-file", ".frogfirst/tasks/r1.md", "--respect-workspace-trust", "false",
+                     "--permission-mode", "auto", "--model", "swe-2-1-max"])
+    let write = CLIArgs.build(agent: .devin, allowWrite: true, model: nil, plan: false, taskFile: "t.md", help: "usage: devin --prompt-file")
+    #expect(write == ["-p", "--prompt-file", "t.md", "--permission-mode", "accept-edits"])
+}
+
+@Test func devinModelsAreParsedAndResolved() {
+    let json = #"{"models":[{"id":"swe-2-1-medium","label":"SWE-2.1 Medium"},{"id":"swe-2-1-max-priority"},{"id":"gpt-6.2-sol","url":"https://x.dev/a-b"}]}"#
+    let ids = DevinModels.parse(json)
+    #expect(ids == ["swe-2-1-medium", "swe-2-1-max-priority", "gpt-6.2-sol"])
+    #expect(DevinModels.resolve("", available: []) == "swe-2-1-max")
+    #expect(DevinModels.resolve("swe-2-1-max-priority", available: ["swe-2-1-priority-max"]) == "swe-2-1-priority-max")
+    #expect(DevinModels.resolve("swe-2-1-medium", available: ids) == "swe-2-1-medium")
+    // never silently switched to a weaker effort or a billed tier
+    #expect(DevinModels.resolve("", available: ["swe-2-1", "swe-2-1-max-priority"]) == "swe-2-1-max")
+    #expect(DevinModels.isListed("swe-2-1-max-priority", available: ids) == true)
+    #expect(DevinModels.isListed("swe-2-1-max-priority", available: []) == nil)
+    #expect(DevinModels.similar(to: "swe-2-1-max", available: ids) == ["swe-2-1-medium", "swe-2-1-max-priority"])
+}
+
 @Test func pathExpansionAndRules() {
     #expect(PathRules.expand("~/Desktop/Projects/", home: HOME) == "/Users/me/Desktop/Projects")
     #expect(PathRules.expand("$HOME/a/../b", home: HOME) == "/Users/me/b")
@@ -62,6 +85,13 @@ private let HOME = "/Users/me"
     #expect(AIHints.hint(agent: .claude, text: "Not logged in · Please run /login").contains("/login"))
     #expect(AIHints.hint(agent: .agy, text: "Error 429: quota exceeded").contains("agy usage"))
     #expect(AIHints.hint(agent: .claude, text: "all good") == "")
+    #expect(AIHints.hint(agent: .devin, text: "Error: unauthenticated").contains("devin auth login"))
+    #expect(AIHints.hint(agent: .devin, text: "Refusing to run in an untrusted workspace").contains("Trust"))
+    #expect(AIHints.hint(agent: .devin, text: "unknown model swe-9").contains("devin models list"))
+    let empty = AIHints.emptyAnswerError(agent: .devin, output: " \n")
+    #expect(empty != nil && AIHints.hint(agent: .devin, text: empty ?? "") != "")
+    #expect(AIHints.emptyAnswerError(agent: .devin, output: "OK") == nil)
+    #expect(AIHints.emptyAnswerError(agent: .claude, output: "") == nil)
     #expect(AIHints.exitError(code: 1, output: "a\nb\nc\nd\ne\n") == "exit code 1: b\nc\nd\ne")
     #expect(AIHints.exitError(code: 2, output: "") == "exit code 2: (no output)")
 }

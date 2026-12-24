@@ -87,11 +87,12 @@ public enum ContextFiles {
 }
 
 public enum PromptTarget: String, CaseIterable, Sendable {
-    case claudeCode = "claude-code", agy, chatgpt, generic
+    case claudeCode = "claude-code", agy, devin, chatgpt, generic
     var guidance: String {
         switch self {
         case .claudeCode: return "Claude Code (an agentic coding CLI that works inside the project folder and can read, edit and run files). Reference concrete files/paths, say which commands to run to verify (tests, linters), and point to CLAUDE.md conventions."
         case .agy: return "Google Antigravity CLI (an agentic CLI working inside the project folder). Reference concrete files/paths and verification commands."
+        case .devin: return "Devin CLI (an agentic coding CLI working inside the project folder that can read and edit files; shell commands may be refused). Reference concrete files/paths, verification commands, and AGENTS.md conventions."
         case .chatgpt: return "ChatGPT or another chat assistant WITHOUT access to my files. Inline every piece of context it needs (relevant file excerpts, versions, constraints) and ask for complete code blocks."
         case .generic: return "any capable AI assistant. Make it self-contained."
         }

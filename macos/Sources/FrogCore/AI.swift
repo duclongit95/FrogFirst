@@ -3,12 +3,15 @@ import Foundation
 // Pure helpers for running AI CLIs: prompts, CLI arguments, allowed-folder checks, error hints.
 
 public enum AgentId: String, CaseIterable, Codable, Sendable {
-    case claude, agy, antigravity
+    case claude, agy, devin, antigravity
     public var isCLI: Bool { self != .antigravity }
+    /// CLIs that read their prompt from a task file in the working folder (the others read stdin).
+    public var usesTaskFile: Bool { self == .agy || self == .devin }
     public var displayName: String {
         switch self {
         case .claude: return "Claude Code"
         case .agy: return "Antigravity CLI"
+        case .devin: return "Devin CLI"
         case .antigravity: return "Antigravity IDE"
         }
     }
@@ -88,7 +91,7 @@ public enum AIPrompt {
 
 public enum CLIArgs {
     /// Arguments for a CLI run. The prompt is never on the command line: claude reads stdin,
-    /// agy is told to read `taskFile` (relative to the working folder).
+    /// agy is told to read `taskFile` (relative to the working folder), devin loads it with --prompt-file.
     public static func build(agent: AgentId, allowWrite: Bool, model: String?, plan: Bool, taskFile: String?,
                              help: String = "", extra: [String] = []) -> [String] {
         func supports(_ flag: String) -> Bool { help.isEmpty || help.contains(flag) }
@@ -106,10 +109,55 @@ public enum CLIArgs {
             if allowWrite { a += ["--dangerously-skip-permissions"] + (supports("--sandbox") ? ["--sandbox"] : []) }
             a += extra
             a += ["-p", "Read the task file \(taskFile ?? ".frogfirst/task.md") in the current folder and carry it out. End with a short summary."]
+        case .devin:
+            // Print mode refuses every tool call that would need approval, so "auto" is read-only.
+            // It cannot show the workspace-trust prompt either: FrogFirst's allowed folders take that role.
+            a += ["-p", "--prompt-file", taskFile ?? ".frogfirst/task.md"]
+            if supports("--respect-workspace-trust") { a += ["--respect-workspace-trust", "false"] }
+            a += ["--permission-mode", allowWrite ? "accept-edits" : "auto"]
+            if let model, !model.isEmpty { a += ["--model", model] }
+            a += extra
         case .antigravity:
             break
         }
         return a
+    }
+}
+
+/// Model ids of the Devin CLI. Every reasoning effort / speed tier is its own id (e.g. `swe-2-1-max`, `swe-2-1-max-priority`).
+public enum DevinModels {
+    /// SWE-2.1 at the highest reasoning effort; free on paid Devin plans (the -priority and -lightning ids are billed).
+    public static let defaultModel = "swe-2-1-max"
+    public static let listArgs = ["models", "list", "--format", "json"]
+
+    /// Model ids found in the output of `devin models list` (JSON of any shape, or plain text).
+    public static func parse(_ output: String) -> [String] {
+        let re = try! NSRegularExpression(pattern: #"(?<![A-Za-z0-9._/-])[a-z][a-z0-9.]*(?:-[a-z0-9.]+)+(?![A-Za-z0-9._/-])"#)
+        let ns = output as NSString
+        var seen: Set<String> = []
+        return re.matches(in: output, range: NSRange(location: 0, length: ns.length))
+            .map { ns.substring(with: $0.range) }.filter { seen.insert($0).inserted }
+    }
+
+    /// The id to pass to --model: blank means the default; an id whose parts are listed in another order
+    /// (`swe-2-1-priority-max`) is mapped to the listed one. Never falls back to a weaker model.
+    public static func resolve(_ configured: String, available: [String]) -> String {
+        let trimmed = configured.trimmingCharacters(in: .whitespacesAndNewlines)
+        let want = trimmed.isEmpty ? defaultModel : trimmed
+        if available.contains(want) { return want }
+        let parts = want.split(separator: "-").sorted()
+        return available.first { $0.split(separator: "-").sorted() == parts } ?? want
+    }
+
+    /// nil while the account's list is unknown.
+    public static func isListed(_ model: String, available: [String]) -> Bool? {
+        available.isEmpty ? nil : available.contains(model)
+    }
+
+    /// Listed ids of the same family (`swe-2-1…`), shown when the configured one is not available.
+    public static func similar(to model: String, available: [String]) -> [String] {
+        let family = model.split(separator: "-").prefix(3).joined(separator: "-")
+        return available.filter { $0 == family || $0.hasPrefix(family + "-") }
     }
 }
 
@@ -215,6 +263,21 @@ public enum AIHints {
             return "💡 Antigravity CLI chưa đăng nhập: chạy `agy` một lần trong Terminal và đăng nhập (hoặc mở Antigravity)."
         }
         if agent == .agy && has("quota|rate limit|\\b429\\b") { return "💡 Antigravity hết hạn mức: kiểm tra bằng `agy usage`." }
+        if agent == .devin && has("untrusted workspace|workspace trust|not trusted") {
+            return "💡 Devin CLI chưa tin cậy thư mục này: mở Terminal tại thư mục đó, chạy `devin` một lần và chọn Trust (hoặc `devin update`)."
+        }
+        if agent == .devin && has("(unknown|invalid|unsupported|unrecognized) model|model .*(not found|not available|unavailable|not supported)") {
+            return "💡 Tài khoản Devin không có model này: chạy `devin models list` rồi sửa mã trong Cài đặt → Model của Devin."
+        }
+        if agent == .devin && has("quota|rate[_ ]limit|usage limit|too many requests|\\b429\\b") {
+            return "💡 Devin hết hạn mức: bản Priority và Lightning bị tính phí, `swe-2-1-max` thì miễn phí. Đổi model trong Cài đặt hoặc đợi hạn mức mới."
+        }
+        if agent == .devin && has("not logged in|unauthenticated|unauthori[sz]ed|\\b401\\b|devin auth login|authentication failed") {
+            return "💡 Devin CLI chưa đăng nhập: mở Terminal, chạy `devin auth login`."
+        }
+        if agent == .devin && has(noOutput) {
+            return "💡 Devin dừng khi một thao tác cần bạn duyệt (vd: chạy lệnh shell). Bật quyền sửa file nếu việc cần sửa file, hoặc tự chạy lệnh đó trong Terminal."
+        }
         if has("No such file or directory|command not found|ENOENT") {
             return "💡 Không tìm thấy CLI. Vào AI Hub bấm ↻ Quét lại AI."
         }
@@ -225,6 +288,14 @@ public enum AIHints {
             return "💡 macOS chặn truy cập file: cấp quyền Desktop/Documents hoặc Full Disk Access cho FrogFirst trong System Settings → Privacy & Security."
         }
         return ""
+    }
+
+    static let noOutput = "ended without an answer"
+
+    /// Devin exits with code 0 and prints nothing when a tool call is refused: report that as a failure.
+    public static func emptyAnswerError(agent: AgentId, output: String) -> String? {
+        guard agent == .devin, output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return "\(agent.displayName) \(noOutput) (exit code 0, no output)"
     }
 
     /// "exit code N: <last 4 lines>"

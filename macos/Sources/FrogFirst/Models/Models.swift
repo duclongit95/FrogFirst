@@ -196,7 +196,7 @@ import FrogCore
     var projectId: String?
     var title: String
     var request: String = ""
-    var target: String = "claude-code" // claude-code | agy | chatgpt | generic
+    var target: String = "claude-code" // claude-code | agy | devin | chatgpt | generic
     var prompt: String = ""
     var agent: String = "claude"
     var status: String = "draft" // draft | saved | used

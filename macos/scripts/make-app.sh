@@ -11,6 +11,15 @@ OUT=build/$APP_NAME.app
 PROJECT_DIR=$(cd .. && pwd) # the app keeps its data in $PROJECT_DIR/data and $PROJECT_DIR/backups
 DEST="$HOME/Applications/$APP_NAME.app"
 
+# SwiftUI/SwiftData macros (@State, @Model, @Query) ship only with full Xcode, not with Command Line Tools.
+# A fresh macOS install selects Command Line Tools, so point this build at Xcode without needing sudo.
+XCODE_DEV=/Applications/Xcode.app/Contents/Developer
+if [ -z "${DEVELOPER_DIR:-}" ] && [[ "$(xcode-select -p 2>/dev/null || true)" != *.app/Contents/Developer ]]; then
+  [ -d "$XCODE_DEV" ] || { echo "Xcode.app is required (Command Line Tools alone cannot build FrogFirst)"; exit 1; }
+  export DEVELOPER_DIR="$XCODE_DEV"
+fi
+echo "▸ toolchain: ${DEVELOPER_DIR:-$(xcode-select -p)}"
+
 echo "▸ swift build -c $CONFIG"
 swift build -c "$CONFIG" --product "$APP_NAME" 2>&1 | { grep -v '^\[' || true; }
 BIN=$(swift build -c "$CONFIG" --show-bin-path)/$APP_NAME

@@ -25,12 +25,13 @@ import Testing
             ["title": "Viết script", "abcde": "A", "impact": 15, "effort": 0, "dependsOn": [2, 1, 9], "agent": "Claude Code", "milestone": "v1"],
             ["title": "Viết script", "abcde": "C"],                             // duplicate → dropped
             ["title": "Review", "abcde": "x", "dependsOn": ["3"], "agent": "antigravity", "estimateMin": 5000],
+            ["title": "Viết test", "abcde": "B", "dependsOn": [5], "agent": "Devin CLI", "estimateMin": 40],
             ["title": ""],
         ],
         "frog": 3, "firstStep": "Mở Entra admin",
     ]
     let a = ProjectAI.normalizeAnalysis(raw, existingTitles: ["viết script tắt tài khoản"])
-    #expect(a.tasks.map(\.title) == ["Thu thập yêu cầu", "Viết script", "Review"])
+    #expect(a.tasks.map(\.title) == ["Thu thập yêu cầu", "Viết script", "Review", "Viết test"])
     #expect(a.tasks[0].abcde == "B")
     #expect(a.tasks[1].impact == 10 && a.tasks[1].effort == 1)
     #expect(a.tasks[1].dependsOn == [0])          // #2 → index 0; #1 dropped; #9 unknown
@@ -39,9 +40,12 @@ import Testing
     #expect(a.tasks[2].abcde == "B")              // invalid letter → B
     #expect(a.tasks[2].dependsOn == [1])
     #expect(a.tasks[2].estimateMin == 960)
+    #expect(a.tasks[3].agent == "devin")
+    #expect(a.tasks[3].dependsOn == [2])
+    #expect(ProjectAI.agentName("Unknown AI") == "me")
     #expect(a.frog == 1)
     #expect(a.milestones == ["v1"])
-    #expect(a.totalMinutes == 30 + 50 + 960)
+    #expect(a.totalMinutes == 30 + 50 + 960 + 40)
     let md = ProjectAI.analysisMarkdown(a, request: "offboard", language: "vi")
     #expect(md.contains("2. [A] Viết script · 50′ 🐸 ← #1"))
     #expect(md.contains("Mở Entra admin"))

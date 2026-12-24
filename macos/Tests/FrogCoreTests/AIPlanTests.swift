@@ -28,6 +28,7 @@ private func sampleCtx() -> (payload: [String: Any], keys: PlanKeys, tasks: [Str
     #expect(prompt.contains("\"key\":\"T1\""))
     #expect(!prompt.contains("a-id"), "database ids never leak")
     #expect(prompt.contains("in Vietnamese"))
+    #expect(prompt.contains("claude|agy|devin|antigravity"))
 }
 
 @Test func extractJSONPrefersFence() throws {
